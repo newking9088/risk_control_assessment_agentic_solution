@@ -106,7 +106,7 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
   const hasAcme = allSources.some((s) => s.key === "ACME");
   const displaySources = hasAcme
     ? allSources
-    : [{ key: "ACME", label: "ACME", type: "controls" as const }, ...allSources];
+    : [{ key: "ACME", label: "Acme Fraud Risk Framework", type: "taxonomy" as const }, ...allSources];
 
   useEffect(() => {
     if (data) {
