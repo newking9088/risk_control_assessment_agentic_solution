@@ -288,6 +288,47 @@ class TestColumnAliases:
         assert resp.status_code == 200
         assert resp.json()["inserted"] == 1
 
+    def test_acme_column_headers(self, upload_client):
+        # Exact column names from docs/acme_controls.xlsx:
+        # Control ID, Control Type, Control Name, Description, Type, Key Control, Source
+        uid = _uid()
+        csv = (
+            "Control ID,Control Type,Control Name,Description,Type,Key Control,Source\n"
+            f"EFC-001,External,ACME Control {uid},Verifies federal ID documents,Prevent,Non-key,ACME\n"
+            f"EFC-002,Internal,ACME Key Control {uid},Transaction monitoring,Detect,Key,ACME"
+        )
+        resp = _post(upload_client, csv)
+        assert resp.status_code == 200
+        assert resp.json() == {"inserted": 2, "skipped": 0}
+
+    def test_acme_key_value_parsed_as_true(self, upload_client):
+        uid = _uid()
+        csv = f"Control Name,Key Control\nKey ACME {uid},Key"
+        resp = _post(upload_client, csv)
+        assert resp.status_code == 200
+        assert resp.json()["inserted"] == 1
+
+    def test_acme_non_key_value_parsed_as_false(self, upload_client):
+        uid = _uid()
+        csv = f"Control Name,Key Control\nNon-key ACME {uid},Non-key"
+        resp = _post(upload_client, csv)
+        assert resp.status_code == 200
+        assert resp.json()["inserted"] == 1
+
+    def test_control_id_stored_as_display_label(self, upload_client):
+        uid = _uid()
+        csv = f"Control ID,Control Name\nEFC-{uid},Label Test {uid}"
+        resp = _post(upload_client, csv)
+        assert resp.status_code == 200
+        assert resp.json()["inserted"] == 1
+
+    def test_control_type_stored_as_category(self, upload_client):
+        uid = _uid()
+        csv = f"Control Name,Control Type\nCatType {uid},External"
+        resp = _post(upload_client, csv)
+        assert resp.status_code == 200
+        assert resp.json()["inserted"] == 1
+
 
 # ── Quoted fields ─────────────────────────────────────────────────────────────
 
