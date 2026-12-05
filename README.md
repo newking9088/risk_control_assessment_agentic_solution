@@ -1,4 +1,4 @@
-# Fraud Risk & Control Assessment — Agentic Solution
+# Fraud Risk & Control Assessment Agentic Solution
 
 [![CI backend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml)
 [![CI frontend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml)
