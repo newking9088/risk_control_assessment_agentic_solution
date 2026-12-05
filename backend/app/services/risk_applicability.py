@@ -228,7 +228,7 @@ def generate_risk_statement(
     evidence: str = "",
 ) -> str:
     """
-    Return an FRA-style risk statement.
+    Return a risk statement in the fixed four-part format.
 
     Not-applicable: fully deterministic — no LLM call.
     Applicable: LLM produces the strict 4-part template, then validated and
@@ -238,7 +238,7 @@ def generate_risk_statement(
     risk_name = risk.get("name", "this risk")
     risk_description = risk.get("description", risk_name)
 
-    # ── Not-applicable: deterministic, matches FRA exactly ────────────────────
+    # ── Not-applicable: deterministic, no LLM call ────────────────────
     if not is_applicable:
         return (
             f"Based on the business activities of {au_name}, "

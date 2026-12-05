@@ -14,6 +14,7 @@ import logging
 
 from psycopg.rows import dict_row
 
+from app.config.settings import get_settings
 from app.infra.db import get_tenant_cursor
 from app.llm_client import respond_json
 from app.services.orchestration import get_ao_snapshot, select_ao_chunks
@@ -41,10 +42,10 @@ INHERENT_MATRIX = [
 # ── LLM prompts ───────────────────────────────────────────────────────────────
 
 _SYSTEM = """\
-You are a Senior Banking Risk SME performing inherent risk assessment for Fraud Risk.
+You are a Senior {industry_label} Fraud Risk SME performing inherent risk assessment.
 RULES:
 - Base ratings on the risk statement + AU operational context + QA evidence.
-- Write concise, defensible rationales in professional banking tone.
+- Write concise, defensible rationales in professional tone suited to the {industry_label} industry.
 - Rationales are operational — do NOT mention controls, monitoring, or mitigations.
 - Use only the exact label strings provided.
 
@@ -98,6 +99,13 @@ Score the inherent risk for this AU.
 # ── Pure helpers ──────────────────────────────────────────────────────────────
 
 
+def _system_prompt() -> str:
+    """Render the system prompt with the configured industry (ORG_INDUSTRY)."""
+    industry = (get_settings().org_industry or "general").strip()
+    label = "Enterprise" if industry.lower() == "general" else industry
+    return _SYSTEM.replace("{industry_label}", label)
+
+
 def normalize_label(raw: str | None, allowed_labels: list[str], default: str) -> str:
     """Map LLM output to exact allowed label, case-insensitive; return default on no match."""
     if not raw:
@@ -110,7 +118,7 @@ def normalize_label(raw: str | None, allowed_labels: list[str], default: str) ->
 
 
 def compute_overall_impact(scores_dict: dict) -> str:
-    """Worst-of-five impact dimensions (matches FRA default aggregation)."""
+    """Worst-of-five impact dimensions (the highest dimension drives the overall impact)."""
     dims = [
         "financial_impact",
         "regulatory_impact",
@@ -145,7 +153,7 @@ def score_single_risk(
         risk_description=risk.get("description", ""),
         qa_block=qa_block or "(no QA answers available)",
     )
-    raw = respond_json(system=_SYSTEM, user_content=user_content)
+    raw = respond_json(system=_system_prompt(), user_content=user_content)
     if not isinstance(raw, dict):
         raw = {}
 

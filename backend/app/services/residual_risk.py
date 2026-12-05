@@ -1,7 +1,8 @@
 """
 Step 6 – Matrix-based residual risk computation.
 
-Matches the FRA's RESIDUAL_MATRIX pattern (lookup, not subtraction).
+Residual risk is a matrix lookup (not subtraction), so every rating is
+reproducible and explainable without calling an LLM.
 
   residual_label = RESIDUAL_MATRIX[ce_label][inherent_label_index]
 
