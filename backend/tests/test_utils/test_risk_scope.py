@@ -65,8 +65,8 @@ class TestRiskMatchScope:
     def test_external_scope_accepts_unknown_risk(self):
         assert risk_matches_scope({"l1": "", "category": "", "source": ""}, "external") is True
 
-    def test_acme_taxonomy_risk_matches_external_not_internal(self):
-        risk = {"l1": "External Fraud", "source": "ACME"}
+    def test_sample_taxonomy_risk_matches_external_not_internal(self):
+        risk = {"l1": "External Fraud", "source": "SAMPLE"}
         assert risk_matches_scope(risk, "external") is True
         assert risk_matches_scope(risk, "internal") is False
 

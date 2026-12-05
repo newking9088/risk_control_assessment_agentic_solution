@@ -52,7 +52,7 @@ function fmtDate(iso: string) {
 
 // Extract a short org/company name from a taxonomy name
 function extractOrgName(name: string): string {
-  // e.g. "Acme Fraud Risk Framework" → "ACME"
+  // e.g. "Default Fraud Risk Framework" → "DEFAULT"
   const first = name.split(/\s+/)[0];
   return first ?? name;
 }
@@ -84,7 +84,7 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
   });
 
   const [form, setForm] = useState({ title: "", unit_id: "", business_unit: "" });
-  const [selectedSources, setSelectedSources] = useState<string[]>(["ACME"]);
+  const [selectedSources, setSelectedSources] = useState<string[]>(["DEFAULT"]);
   const [taxonomyScope, setTaxonomyScope] = useState<string>("both");
   const [uploading, setUploading] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -102,12 +102,12 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
     .filter((s) => !usedTaxKeys.has(s))
     .map((s) => ({ key: s, label: s, type: "controls" as const }));
 
-  // Always show ACME even if not yet in DB
+  // Always show DEFAULT even if not yet in DB
   const allSources = [...taxonomySources, ...controlOnlySources];
-  const hasAcme = allSources.some((s) => s.key === "ACME");
-  const displaySources = hasAcme
+  const hasDefault = allSources.some((s) => s.key === "DEFAULT");
+  const displaySources = hasDefault
     ? allSources
-    : [{ key: "ACME", label: "Acme Fraud Risk Framework", type: "taxonomy" as const }, ...allSources];
+    : [{ key: "DEFAULT", label: "Default Fraud Risk Framework", type: "taxonomy" as const }, ...allSources];
 
   useEffect(() => {
     if (data) {
@@ -121,8 +121,8 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
       if (!sourcesInitialised) {
         setSourcesInitialised(true);
         const saved = data.risk_sources ?? [];
-        // Auto-select ACME if nothing has been saved yet
-        setSelectedSources(saved.length > 0 ? saved : ["ACME"]);
+        // Auto-select DEFAULT if nothing has been saved yet
+        setSelectedSources(saved.length > 0 ? saved : ["DEFAULT"]);
       }
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,7 +239,7 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
                 value={form.unit_id}
                 onChange={(e) => setForm((f) => ({ ...f, unit_id: e.target.value }))}
                 onBlur={() => save.mutate({ unit_id: form.unit_id })}
-                placeholder="e.g. RET-228"
+                placeholder="e.g. UNIT-001"
               />
             </div>
 
@@ -252,7 +252,7 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 onBlur={() => save.mutate({ title: form.title })}
-                placeholder="e.g. Consumer Credit Card Opening"
+                placeholder="e.g. Online Checkout Fraud Review"
               />
             </div>
 
@@ -265,7 +265,7 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
                 value={form.business_unit}
                 onChange={(e) => setForm((f) => ({ ...f, business_unit: e.target.value }))}
                 onBlur={() => save.mutate({ business_unit: form.business_unit })}
-                placeholder="e.g. Retail 2"
+                placeholder="e.g. Commerce"
               />
             </div>
           </div>

@@ -304,7 +304,7 @@ def _hier_row(**kwargs) -> dict:
         "L3 Risk Description": "",
         "L4 Risk": "",
         "L4 Risk Description": "",
-        "Source": "ACME",
+        "Source": "SAMPLE",
     }
     base.update(kwargs)
     return base
@@ -437,7 +437,7 @@ def _make_hierarchical_xlsx(rows: list[dict]) -> bytes:
     ]
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Acme Risk Taxonomy"
+    ws.title = "Sample Risk Taxonomy"
     ws.append(headers)
     for row in rows:
         ws.append([row.get(h, "") for h in headers])
@@ -514,7 +514,7 @@ class TestUploadTaxonomyFile:
         assert resp.json()["controls"] == 2
 
     def test_xlsx_hierarchical_upload_unique_ids(self):
-        """ACME XLSX upload: two L4 rows under same L3 → 1 L3-level risk (L4s folded in)."""
+        """SAMPLE XLSX upload: two L4 rows under same L3 → 1 L3-level risk (L4s folded in)."""
         xlsx_bytes = _make_hierarchical_xlsx(
             [
                 {
@@ -531,7 +531,7 @@ class TestUploadTaxonomyFile:
                 "/api/v1/taxonomy/tax-001/upload",
                 files={
                     "file": (
-                        "acme.xlsx",
+                        "sample.xlsx",
                         xlsx_bytes,
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     )
@@ -541,7 +541,7 @@ class TestUploadTaxonomyFile:
         assert resp.json()["risks"] == 1
 
     def test_xlsx_hierarchical_upload_returns_correct_count(self):
-        """ACME XLSX with 3 L4 rows under 2 L3 codes → 2 L3-level risks, 0 controls."""
+        """SAMPLE XLSX with 3 L4 rows under 2 L3 codes → 2 L3-level risks, 0 controls."""
         xlsx_bytes = _make_hierarchical_xlsx(
             [
                 {
@@ -559,7 +559,7 @@ class TestUploadTaxonomyFile:
                 "/api/v1/taxonomy/tax-001/upload",
                 files={
                     "file": (
-                        "acme.xlsx",
+                        "sample.xlsx",
                         xlsx_bytes,
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     )

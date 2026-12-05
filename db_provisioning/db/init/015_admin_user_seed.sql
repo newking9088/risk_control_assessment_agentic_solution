@@ -6,7 +6,7 @@
 -- 3. Mirror the user in app.users for the admin panel
 --
 -- Dev credentials:
---   Email    : admin@rca.local
+--   Email    : admin@example.com
 --   Password : Admin@1234
 -- ============================================================
 
@@ -44,7 +44,7 @@ INSERT INTO auth."user"
 VALUES (
   'seed_admin_001',
   'Platform Admin',
-  'admin@rca.local',
+  'admin@example.com',
   TRUE,
   'admin',
   '00000000-0000-0000-0000-000000000001',
@@ -60,7 +60,7 @@ INSERT INTO auth.account
   (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
 VALUES (
   'seed_admin_account_001',
-  'admin@rca.local',
+  'admin@example.com',
   'credential',
   'seed_admin_001',
   crypt('Admin@1234', gen_salt('bf', 10)),
@@ -74,7 +74,7 @@ INSERT INTO app.users
 VALUES (
   '00000000-0000-0000-0000-000000000099',
   '00000000-0000-0000-0000-000000000001',
-  'admin@rca.local',
+  'admin@example.com',
   'Platform Admin',
   'admin',
   'active'

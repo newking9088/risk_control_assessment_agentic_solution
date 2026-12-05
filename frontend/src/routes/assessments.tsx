@@ -13,15 +13,15 @@ import styles from "./assessments.module.scss";
 
 const SUGGESTED_NAMES = [
   "Contact Center",
-  "Wealth Management",
-  "Credit Card Opening",
+  "Account Opening",
+  "Online Checkout",
+  "Refunds and Returns",
+  "Seller Onboarding",
+  "Claims Intake",
+  "Policy Servicing",
+  "Payments Processing",
   "Consumer Lending",
-  "Mortgage Origination",
-  "Retail Banking Operations",
-  "Treasury Operations",
-  "Trade Finance",
-  "Digital Banking",
-  "Insurance Claims",
+  "Digital Channels",
 ];
 
 export const Route = createRoute({
@@ -547,7 +547,7 @@ export function AssessmentsPage() {
               ref={inputRef}
               className={styles.modalInput}
               type="text"
-              placeholder="e.g. Contact Center, Credit Card Opening…"
+              placeholder="e.g. Contact Center, Online Checkout, Claims Intake…"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleCreate(); if (e.key === "Escape") setCreateOpen(false); }}

@@ -1,5 +1,5 @@
 -- ============================================================
--- 010_demo_assessments.sql — Demo assessment units
+-- 010_demo_assessments.sql — Demo assessment units (synthetic sample data, industry-neutral)
 -- ============================================================
 
 INSERT INTO app.assessments (
@@ -12,11 +12,11 @@ INSERT INTO app.assessments (
 (
     uuid_generate_v4(),
     '00000000-0000-0000-0000-000000000001',
-    'Consumer Credit Card Opening',
+    'Online Checkout Fraud Review',
     'in_progress',
     2,
-    'Retail 2',
-    'RET-228 2',
+    'Commerce',
+    'UNIT-001',
     'Very High',
     NULL,
     NULL,
@@ -29,11 +29,11 @@ INSERT INTO app.assessments (
 (
     uuid_generate_v4(),
     '00000000-0000-0000-0000-000000000001',
-    'Consumer Credit Card Opening',
+    'Claims Intake Review',
     'complete',
     7,
-    'Retail',
-    'RET-228',
+    'Claims',
+    'UNIT-002',
     'Very High',
     'Ineffective',
     'Very High',
@@ -46,11 +46,11 @@ INSERT INTO app.assessments (
 (
     uuid_generate_v4(),
     '00000000-0000-0000-0000-000000000001',
-    'Digital Banking Platform',
+    'Account Opening Platform',
     'complete',
     7,
     'Digital',
-    'RET-755',
+    'UNIT-003',
     'Very High',
     'Moderately Effective',
     'Very High',

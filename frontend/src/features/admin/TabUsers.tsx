@@ -243,7 +243,7 @@ export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Pr
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                  placeholder="jane@company.com"
+                  placeholder="jane@example.com"
                 />
               </div>
               <div className={styles.formField}>

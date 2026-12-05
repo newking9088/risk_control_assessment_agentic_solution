@@ -1,4 +1,9 @@
-# Fraud Risk Assessment Question Bank
+# Fraud Risk Assessment Question Bank (industry-neutral sample)
+# Designed to be adapted to banking, e-commerce, insurance, marketplaces and similar
+# organizations. Edit the text/criteria to match your business; keep the IDs stable
+# because triggers and risk-applicability mappings reference them.
+#
+# AUP = Assessment Unit Profile, FRE = Fraud Risk Exposure.
 # Pass 1: mandatory AUP questions (always answered)
 # Pass 2: situational FRE questions (triggered by Pass-1 yes answers)
 
@@ -6,18 +11,18 @@ mandatory:
   - id: AUP-001
     category: entity_customer
     text: "Does this assessment unit involve individual consumers?"
-    criteria: "Yes if this unit serves retail or personal banking customers (not solely businesses)."
+    criteria: "Yes if this unit serves individual consumers (e.g. retail banking, shoppers, policyholders) rather than solely businesses."
     triggers_if_yes: [FRE-076, FRE-077, FRE-078, FRE-079, FRE-080, FRE-081]
 
   - id: AUP-002
     category: entity_customer
     text: "Does this assessment unit involve business or commercial entities?"
-    criteria: "Yes if this unit serves corporate, small-business, or commercial clients."
+    criteria: "Yes if this unit serves corporate, small-business, merchant, seller, broker, or other commercial clients."
 
   - id: AUP-003
     category: entity_customer
-    text: "Does this assessment unit involve high-net-worth or wealth customers?"
-    criteria: "Yes if this unit specifically handles private banking, wealth, or affluent customer segments."
+    text: "Does this assessment unit involve high-value or premium customers?"
+    criteria: "Yes if this unit specifically handles high-net-worth, VIP, premium-tier, or other high-value customer segments."
 
   - id: AUP-004
     category: entity_customer
@@ -29,8 +34,8 @@ mandatory:
 
   - id: AUP-005
     category: entity_customer
-    text: "Does this assessment unit perform onboarding, account opening, or application intake for new customers or prospects?"
-    criteria: "Yes if this unit opens new accounts or accepts applications, not just serves first-time callers."
+    text: "Does this assessment unit perform onboarding, account or policy opening, or application intake for new customers or prospects?"
+    criteria: "Yes if this unit opens new accounts, registers new users or sellers, or accepts applications or quotes, not just serves first-time callers."
 
   - id: AUP-006
     category: entity_customer
@@ -40,11 +45,11 @@ mandatory:
 
   - id: AUP-007
     category: product_service
-    text: "Does this assessment unit involve deposit accounts?"
+    text: "Does this assessment unit involve stored-value or deposit-style accounts?"
     criteria: >
-      Yes if this unit handles, services, or supports customers with checking, savings, CD,
-      or money market accounts — including account inquiries, balance lookups, or account
-      maintenance for deposit products.
+      Yes if this unit handles, services, or supports customers with deposit accounts (checking,
+      savings), wallets, store credit, or other stored-value balances — including account
+      inquiries, balance lookups, or account maintenance.
 
   - id: AUP-008
     category: product_service
@@ -71,29 +76,29 @@ mandatory:
 
   - id: AUP-011
     category: product_service
-    text: "Does this assessment unit involve check products or processing?"
-    criteria: "Yes if this unit handles check issuance, deposits, or clearing."
+    text: "Does this assessment unit involve check or other paper-instrument processing?"
+    criteria: "Yes if this unit handles check issuance, deposits, clearing, or claim/refund payments by check."
 
   - id: AUP-012
     category: product_service
-    text: "Does this assessment unit involve investment or wealth management products?"
+    text: "Does this assessment unit involve investment or asset-management products?"
     criteria: "Yes if this unit handles brokerage, mutual funds, or portfolio management services."
 
   - id: AUP-013
     category: product_service
     text: "Does this assessment unit involve insurance products?"
-    criteria: "Yes if this unit sells, services, or processes claims for insurance policies."
+    criteria: "Yes if this unit sells, underwrites, services, or processes claims for insurance policies."
 
   - id: AUP-014
     category: channel
     text: "Does this assessment unit involve digital channels (web, mobile app)?"
-    criteria: "Yes if customers interact through online banking, a mobile app, or a web portal."
+    criteria: "Yes if customers interact through a website, online storefront, mobile app, or customer web portal."
     triggers_if_yes: [FRE-046, FRE-047, FRE-048, FRE-049, FRE-050, FRE-051, FRE-053, FRE-054, FRE-055]
 
   - id: AUP-015
     category: channel
-    text: "Does this assessment unit involve branch or in-person channels?"
-    criteria: "Yes if customers visit a physical location to conduct business."
+    text: "Does this assessment unit involve in-person channels (branch, store, agent office)?"
+    criteria: "Yes if customers visit a physical location (branch, retail store, agent or claims office) to conduct business."
 
   - id: AUP-016
     category: channel
@@ -230,7 +235,7 @@ situational:
   - id: FRE-015
     category: transaction_payment
     text: "Does this assessment unit process incoming payments or deposits?"
-    criteria: "Yes if this unit receives funds into customer accounts (direct deposit, transfers in, check deposit)."
+    criteria: "Yes if this unit receives funds into customer accounts (direct deposit, transfers in, check deposit, wallet top-ups, premium payments)."
 
   - id: FRE-016
     category: transaction_payment
@@ -287,7 +292,7 @@ situational:
 
   - id: FRE-026
     category: credit_application
-    text: "Does this assessment unit accept supporting documents (pay stubs, tax returns, bank statements)?"
+    text: "Does this assessment unit accept supporting documents (pay stubs, tax returns, bank statements, proof of purchase, damage photos, invoices)?"
     criteria: "Yes if applicants upload or submit financial documents to support their application."
 
   - id: FRE-027
@@ -369,8 +374,8 @@ situational:
     category: digital_technical
     text: "Does this assessment unit involve web application access?"
     criteria: >
-      Yes if customers or employees use a browser-based web application (e.g., online banking
-      portal) for this unit's functions.
+      Yes if customers or employees use a browser-based web application (e.g., online banking, an e-commerce storefront,
+      or a policy portal) for this unit's functions.
 
   - id: FRE-047
     category: digital_technical
@@ -502,7 +507,7 @@ situational:
 
   - id: FRE-077
     category: customer_behavior
-    text: "Could customers be coached or scripted by a third party while interacting with this assessment unit (e.g., during a phone call or in-branch visit)?"
+    text: "Could customers be coached or scripted by a third party while interacting with this assessment unit (e.g., during a phone call, live chat, or an in-person visit)?"
     criteria: "Yes if there is a live interaction channel where a fraudster could simultaneously direct the customer."
 
   - id: FRE-078

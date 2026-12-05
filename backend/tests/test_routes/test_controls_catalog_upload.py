@@ -297,36 +297,36 @@ class TestColumnAliases:
         assert resp.status_code == 200
         assert resp.json()["inserted"] == 1
 
-    def test_acme_column_headers(self, upload_client):
-        # Exact column names from docs/acme_controls.xlsx:
+    def test_sample_column_headers(self, upload_client):
+        # Exact column names from docs/samples/banking/controls.xlsx:
         # Control ID, Control Type, Control Name, Description, Type, Key Control, Source
         uid = _uid()
         csv = (
             "Control ID,Control Type,Control Name,Description,Type,Key Control,Source\n"
-            f"EFC-001,External,ACME Control {uid},Verifies federal ID documents,Prevent,Non-key,ACME\n"
-            f"EFC-002,Internal,ACME Key Control {uid},Transaction monitoring,Detect,Key,ACME"
+            f"EXT-001,External,SAMPLE Control {uid},Verifies federal ID documents,Prevent,Non-key,SAMPLE\n"
+            f"EXT-002,Internal,SAMPLE Key Control {uid},Transaction monitoring,Detect,Key,SAMPLE"
         )
         resp = _post(upload_client, csv)
         assert resp.status_code == 200
         assert resp.json() == {"inserted": 2, "skipped": 0}
 
-    def test_acme_key_value_parsed_as_true(self, upload_client):
+    def test_sample_key_value_parsed_as_true(self, upload_client):
         uid = _uid()
-        csv = f"Control Name,Key Control\nKey ACME {uid},Key"
+        csv = f"Control Name,Key Control\nKey SAMPLE {uid},Key"
         resp = _post(upload_client, csv)
         assert resp.status_code == 200
         assert resp.json()["inserted"] == 1
 
-    def test_acme_non_key_value_parsed_as_false(self, upload_client):
+    def test_sample_non_key_value_parsed_as_false(self, upload_client):
         uid = _uid()
-        csv = f"Control Name,Key Control\nNon-key ACME {uid},Non-key"
+        csv = f"Control Name,Key Control\nNon-key SAMPLE {uid},Non-key"
         resp = _post(upload_client, csv)
         assert resp.status_code == 200
         assert resp.json()["inserted"] == 1
 
     def test_control_id_stored_as_display_label(self, upload_client):
         uid = _uid()
-        csv = f"Control ID,Control Name\nEFC-{uid},Label Test {uid}"
+        csv = f"Control ID,Control Name\nEXT-{uid},Label Test {uid}"
         resp = _post(upload_client, csv)
         assert resp.status_code == 200
         assert resp.json()["inserted"] == 1
@@ -487,12 +487,12 @@ class TestXlsx:
         assert resp.status_code == 200
         assert resp.json() == {"inserted": 1, "skipped": 0}
 
-    def test_acme_headers(self, upload_client):
+    def test_sample_headers(self, upload_client):
         uid = _uid()
         resp = _post_xlsx(
             upload_client,
             ["Control ID", "Control Type", "Control Name", "Key Control", "Source"],
-            [["EFC-001", "External", f"ACME XLSX {uid}", "Key", "ACME"]],
+            [["EXT-001", "External", f"SAMPLE XLSX {uid}", "Key", "SAMPLE"]],
         )
         assert resp.status_code == 200
         assert resp.json() == {"inserted": 1, "skipped": 0}

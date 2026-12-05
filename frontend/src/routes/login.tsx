@@ -55,7 +55,7 @@ function LoginPage() {
               required
               autoComplete="email"
               className={styles.input}
-              placeholder="you@organisation.com"
+              placeholder="you@example.com"
             />
           </label>
           <label className={styles.label}>

@@ -88,7 +88,7 @@ export function CollaboratorPanel({ assessmentId, presenceUsers = [] }: Props) {
         <input
           className={styles.emailInput}
           type="email"
-          placeholder="colleague@company.com"
+          placeholder="colleague@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleInvite(); }}

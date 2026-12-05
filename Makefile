@@ -60,7 +60,7 @@ start: db-up  ## Start auth, backend, and frontend (logs to /tmp/rca-*.log)
 	@echo "Services starting. Logs: /tmp/rca-{auth,backend,frontend}.log"
 	@echo ""
 	@echo "Demo logins:"
-	@echo "  admin@rca.local      / Admin@1234     (admin)"
+	@echo "  admin@example.com    / Admin@1234     (admin)"
 	@echo "  analyst@example.com  / Analyst1234!   (analyst)"
 	@echo "  lead@example.com     / Lead1234!      (delivery_lead)"
 	@echo "  viewer@example.com   / Viewer1234!    (viewer)"

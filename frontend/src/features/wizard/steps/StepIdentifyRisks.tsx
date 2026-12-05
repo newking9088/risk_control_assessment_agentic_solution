@@ -173,7 +173,7 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
             <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>📋</div>
             <p style={{ margin: "0 0 0.75rem", fontWeight: 600, color: "#1e293b" }}>No risks loaded yet</p>
             <p style={{ margin: "0 0 1rem", color: "#64748b", fontSize: "0.825rem" }}>
-              Click the refresh icon above to load risks from the Acme taxonomy.
+              Click the refresh icon above to load risks from the default taxonomy.
             </p>
           </div>
         ) : visible.length === 0 ? (
