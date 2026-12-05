@@ -1,3 +1,5 @@
+# TEMPLATE: the per-environment deploy jobs below are placeholders (they only echo the image reference).
+# Real deployment is performed by ArgoCD from the GitOps repository; see update-gitops.yaml.
 name: CI/CD — Backend
 
 on:

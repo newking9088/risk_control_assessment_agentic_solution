@@ -17,7 +17,7 @@ jobs:
       - name: Checkout GitOps repo
         uses: actions/checkout@v4
         with:
-          repository: newking9088/risk_control_assessment_agentic_solution_gitops
+          repository: ${{ vars.GITOPS_REPOSITORY || format('{0}/risk_control_assessment_agentic_solution_gitops', github.repository_owner) }}
           token: ${{ secrets.GITOPS_PAT }}
 
       - name: Pin new image SHA for dev
