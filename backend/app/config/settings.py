@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o"
     openai_temperature: float = 0.2
 
+    # Industry the assessed organization operates in (e.g. "banking", "e-commerce",
+    # "insurance"). Injected into LLM prompts so rationales use the right vocabulary.
+    org_industry: str = "general"
+
     # Blob storage
     blob_provider: str = "local"
     local_blob_path: str = "./data/blobs"
@@ -42,11 +46,6 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     s3_bucket: str = "rca-documents"
 
-    # Embeddings
-    embedding_model: str = "paraphrase-MiniLM-L6-v2"
-    embedding_dim: int = 384
-    chunk_size: int = 512
-    chunk_overlap: int = 64
 
     # Feature flags
     enable_metrics: bool = False

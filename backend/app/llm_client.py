@@ -57,23 +57,25 @@ def respond_text(
 def respond_json(
     system: str,
     user_content: str,
-    output_schema: dict | None = None,
     model: str | None = None,
 ) -> Any:
+    """Single-shot JSON completion. Returns ``{}`` after three failed attempts.
+
+    Callers treat ``{}`` as "no usable answer" and fall back to conservative defaults.
+    """
     model = model or settings.openai_model
-    messages = [
-        {"role": "system", "content": _sanitize(system)},
-        {"role": "user", "content": _sanitize(user_content)},
-    ]
+    kwargs: dict = dict(
+        model=model,
+        messages=[
+            {"role": "system", "content": _sanitize(system)},
+            {"role": "user", "content": _sanitize(user_content)},
+        ],
+        temperature=0.1,
+        response_format={"type": "json_object"},
+    )
 
     for attempt in range(3):
         try:
-            kwargs: dict = dict(
-                model=model,
-                messages=messages,
-                temperature=0.1,
-                response_format={"type": "json_object"},
-            )
             response = get_client().chat.completions.create(**kwargs)
             raw = response.choices[0].message.content or "{}"
             return json.loads(raw)
@@ -86,4 +88,5 @@ def respond_json(
             logger.warning("LLM JSON attempt %d failed: %s", attempt + 1, exc)
             if attempt < 2:
                 time.sleep(2**attempt)
+    logger.error("LLM JSON call failed after 3 attempts; returning empty result")
     return {}

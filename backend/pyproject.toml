@@ -26,10 +26,6 @@ dependencies = [
     "httpx>=0.28",
     # LLM
     "openai>=1.56",
-    # Embeddings
-    "sentence-transformers>=3.3",
-    "faiss-cpu>=1.9",
-    "numpy>=2.1",
     # Document ingestion
     "pdfplumber>=0.11",
     "pymupdf>=1.24",
@@ -38,9 +34,6 @@ dependencies = [
     "pandas>=2.2",
     "pytesseract>=0.3",
     "Pillow>=11",
-    # Chatbot
-    "tiktoken>=0.8",
-    "duckduckgo-search>=7",
     # Security
     "slowapi>=0.1",
     "bleach>=6.2",

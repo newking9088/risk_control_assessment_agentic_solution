@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 
 from fastapi import APIRouter, Request
@@ -9,6 +10,8 @@ from app.config.constants import DEFAULT_TENANT_ID
 from app.config.settings import get_settings
 from app.infra.db import get_tenant_cursor
 from app.llm_client import get_client
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/chat", tags=["chat"])
 settings = get_settings()
