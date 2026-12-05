@@ -1,0 +1,47 @@
+# AI Pipeline — Document to Rated Risk Register
+# Deterministic pipeline with single-shot LLM calls and human review at every step.
+
+direction: right
+
+upload: "File Upload\nPDF · Word · Excel\nMIME + magic-byte check"
+
+extract: "Extraction" {
+  direction: down
+  pdf: "pdfplumber\n+ PyMuPDF"
+  word: python-docx
+  xls: "openpyxl + pandas"
+}
+
+chunk: "Chunking\n1,500 chars / 200 overlap\ntagged by category"
+select: "Chunk selection\nby category + order"
+
+snapshot: "Step 1: Unit snapshot" {
+  direction: down
+  o: "Overview"
+  f: "Fraud surface"
+  p: "Profile"
+}
+
+qa: "Step 2: Questionnaire\nPass 1 mandatory (31)\nPass 2 triggered (65)"
+apply: "Step 3: Risk applicability\n+ risk statement\n+ confidence"
+review: "requires_review flag\nLLM No vs ≥2 relevant Yes" {
+  style.stroke-dash: 4
+}
+inherent: "Step 4: Inherent risk\nLLM labels → matrix"
+controls: "Step 5: Control effectiveness\nLLM scores → worst-of"
+residual: "Step 6: Residual risk\nmatrix lookup (no LLM)"
+analyst: "Analyst edits + approves\nat every step"
+persist: "Persisted\nassessment_* + audit_events"
+
+upload -> extract
+extract -> chunk
+chunk -> select
+select -> snapshot: "3 parallel LLM calls"
+snapshot -> qa
+qa -> apply
+apply -> review
+apply -> inherent
+inherent -> controls
+controls -> residual
+residual -> analyst
+analyst -> persist

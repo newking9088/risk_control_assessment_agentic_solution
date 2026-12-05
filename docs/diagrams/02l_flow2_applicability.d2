@@ -1,30 +1,25 @@
-# Flow 2 — Risk Applicability Generation with Analyst Edit
+# Flow 2 — Risk Applicability Generation with Analyst Review
 
 shape: sequence_diagram
 
 Browser
 Backend
-"FAISS/pgvector"
-"LLM API"
 PostgreSQL
-Redis
+"LLM API"
 
-Browser -> Backend: "POST /api/v1/risk-applicability (trigger)"
-Backend -> "FAISS/pgvector": "retrieve top-k chunks (tenant_id pre-filter)"
-"FAISS/pgvector" -> Backend: "[{chunk_text, score}]"
-Backend -> Backend: "construct prompt (backend/app/prompts/)"
-Backend -> "LLM API": "respond_json(system, user, output_schema)"
-"LLM API" -> Backend: "{risks: [{id, applicable, rationale}]}"
-Backend -> PostgreSQL: "INSERT INTO app.wip_sessions (state=draft)"
-Backend -> Redis: "PUBLISH sse:{session_id} risk:progress"
-Redis -> Backend: "(fan-out to SSE workers)"
-Backend -> Browser: "SSE: risk:progress (per risk) → risk:complete"
+Browser -> Backend: "POST /api/v1/agent/risk-applicability {assessment_id}"
+Backend -> PostgreSQL: "load unit snapshot, questionnaire answers, taxonomy risks (RLS-scoped)"
+PostgreSQL -> Backend: "ao_snapshot, qa_profile, risks"
+Backend -> Backend: "scope filter: external vs internal risks"
+Backend -> "LLM API": "respond_json: applicable? + evidence (per risk)"
+"LLM API" -> Backend: "{applicable, evidence, reason}"
+Backend -> Backend: "requires_review if LLM says No but ≥2 relevant Yes answers"
+Backend -> "LLM API": "respond_json: four-part risk statement"
+"LLM API" -> Backend: "risk statement (word-capped, deterministic fallback)"
+Backend -> Backend: "compute confidence score"
+Backend -> PostgreSQL: "UPDATE app.assessment_risks"
+Backend -> Browser: "200 {risks with applicability, statement, confidence, requires_review}"
 
-Browser -> Backend: "PATCH /api/v1/wip/{id} (analyst edits rationale)"
-Backend -> PostgreSQL: "UPDATE app.wip_sessions (state=reviewed)"
-
-Browser -> Backend: "POST /api/v1/approvals (analyst approves)"
-Backend -> PostgreSQL: "INSERT INTO app.approval_requests (status=approved)"
-Backend -> PostgreSQL: "INSERT INTO app.assessment_risks"
-Backend -> PostgreSQL: "INSERT INTO app.audit_events (prompt, chunks, model, user)"
-Backend -> Browser: "200 {saved: true}"
+Browser -> Backend: "PATCH /api/v1/assessments/{id}/risks/{risk_id} (analyst edits)"
+Backend -> PostgreSQL: "UPDATE app.assessment_risks + audit event"
+Backend -> Browser: "200 {saved}"

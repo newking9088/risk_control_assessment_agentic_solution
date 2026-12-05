@@ -1,3 +1,2 @@
-# Generated diagram outputs — do not track; regenerate with render_d2.sh
-svg/
+# Generated PNGs are not tracked; SVGs are tracked so diagrams render on GitHub.
 png/

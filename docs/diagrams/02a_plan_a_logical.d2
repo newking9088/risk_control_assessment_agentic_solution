@@ -19,14 +19,12 @@ app: "Application Tier" {
 
 ai: "AI Tier" {
   direction: right
-  emb: "SentenceTransformer\nMiniLM-L6-v2 dim=384"
-  faiss: "FAISS Index\n(in-process)"
   llm: "OpenAI / LiteLLM\n(external)"
 }
 
 data: "Data Tier" {
   direction: right
-  pg: "PostgreSQL 16\n+ pgvector"
+  pg: "PostgreSQL 16\n(RLS)"
   redis: "Redis 7\nSSE pub/sub · cache"
   blob: "Object Storage\nBlob / S3"
 }
@@ -44,10 +42,7 @@ proxy.ng -> app.fe: "/*"
 app.be -> data.pg
 app.be -> data.redis
 app.be -> data.blob
-app.be -> ai.emb
 app.be -> ai.llm
 app.be -> obs.prom: metrics
-ai.emb -> ai.faiss
-ai.faiss -> data.pg: chunks
 app.auth -> data.pg
 obs.prom -> obs.graf
