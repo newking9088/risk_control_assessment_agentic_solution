@@ -2,7 +2,7 @@
 
 All endpoints are prefixed `/api/v1/`. Authentication is via session cookie set by the auth service (`/api/auth`).
 
-**Roles** (least → most privileged): `viewer` → `analyst` → `delivery_lead`
+**Roles** (least → most privileged): `viewer` → `analyst` → `delivery_lead` → `admin`. Minimum roles below are enforced per router in `backend/app/main.py`; some endpoints add a stricter gate.
 
 ---
 
@@ -188,13 +188,64 @@ SSE event types: `chat:token`, `chat:done`, `chat:error`.
 
 ---
 
-## Agent (Phase 2 — LLM-driven)
+## Assessment preparation (Step 1)
 
 | Method | Path | Min role | Description |
 |--------|------|----------|-------------|
-| POST | `/api/v1/agent/risk-applicability` | analyst | LLM-generated risk applicability |
+| POST | `/api/v1/assessments/{id}/ao-overview` | analyst | Build the unit snapshot (overview, fraud surface, profile) from the uploaded document |
+| GET | `/api/v1/assessments/{id}/ao-snapshot` | analyst | Read the persisted snapshot |
+| PUT | `/api/v1/assessments/{id}/ao-profile` | analyst | Save analyst edits to the profile |
 
-These endpoints degrade gracefully when `OPENAI_API_KEY` is unset.
+## Questionnaire (Step 2)
+
+| Method | Path | Min role | Description |
+|--------|------|----------|-------------|
+| POST | `/api/v1/assessments/{id}/qa-run` | analyst | Run the two-pass AI questionnaire |
+| GET | `/api/v1/assessments/{id}/qa-answers` | analyst | Read answers and evidence |
+| PUT | `/api/v1/assessments/{id}/qa-answers` | analyst | Save analyst edits |
+
+## Agent (LLM-driven steps)
+
+Each endpoint takes `{ "assessment_id": "<uuid>" }` and runs synchronously.
+
+| Method | Path | Min role | Description |
+|--------|------|----------|-------------|
+| POST | `/api/v1/agent/risk-applicability` | analyst | Applicability, evidence, risk statement, confidence, `requires_review` |
+| POST | `/api/v1/agent/inherent-risk-ratings` | analyst | LLM labels, then code computes inherent ratings |
+| POST | `/api/v1/agent/controls-effectiveness` | analyst | Score each control; aggregate per risk |
+| POST | `/api/v1/agent/residual-risk-ratings` | analyst | Matrix lookup (no LLM) |
+
+If the LLM is unavailable, the endpoints fall back to conservative defaults; see [AI Design](AI_DESIGN.md).
+
+## Reference data
+
+| Method | Path | Min role | Description |
+|--------|------|----------|-------------|
+| GET | `/api/v1/taxonomy` | viewer | List taxonomies |
+| POST | `/api/v1/taxonomy` | analyst | Create a taxonomy |
+| GET | `/api/v1/taxonomy/{id}` | viewer | Read a taxonomy |
+| PATCH | `/api/v1/taxonomy/{id}` | delivery_lead | Update a taxonomy |
+| DELETE | `/api/v1/taxonomy/{id}` | delivery_lead | Delete a taxonomy |
+| POST | `/api/v1/taxonomy/{id}/upload` | analyst | Upload a taxonomy spreadsheet |
+| PATCH | `/api/v1/taxonomy/{id}/items` | analyst | Edit taxonomy items |
+| GET | `/api/v1/taxonomy/{id}/export` | viewer | Export a taxonomy |
+
+The controls library is served under `/api/v1/controls` (`backend/app/routes/controls_catalog.py`).
+
+## Collaboration and notifications
+
+| Method | Path | Min role | Description |
+|--------|------|----------|-------------|
+| GET, POST | `/api/v1/assessments/{id}/collaborators` | viewer | List or add collaborators |
+| PATCH, DELETE | `/api/v1/assessments/{id}/collaborators/{collab_id}` | viewer | Change role or remove (further gated in the handler) |
+| GET, POST | `/api/v1/assessments/{id}/presence` | viewer | Who is viewing |
+| GET | `/api/v1/assessments/{id}/events` | viewer | Live assessment events (SSE) |
+| GET | `/api/v1/notifications` | viewer | List notifications |
+| PATCH | `/api/v1/notifications/{id}/read` | viewer | Mark one read |
+| PATCH | `/api/v1/notifications/read-all` | viewer | Mark all read |
+| GET | `/api/v1/notifications/stream` | viewer | Notification stream (SSE) |
+
+The interactive, always-current reference is the Swagger UI at `/api/docs` when `ENABLE_DOCS=true`.
 
 ---
 

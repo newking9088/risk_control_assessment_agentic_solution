@@ -1,5 +1,7 @@
 # Architecture document — generation guide
 
+> **Prompt pack status:** `prompts/GLOBAL_RULES.md` (Rule 11) is authoritative for what is implemented. Some section prompts still contain earlier planning text about embeddings and FAISS; treat that as roadmap, not current behavior, and see [AI_DESIGN.md](AI_DESIGN.md).
+
 This directory contains the prompts, scripts, and output folder for generating the enterprise Architecture Document for the AI-Driven Risk & Control Assessment (RCA) Platform.
 
 ---
@@ -108,7 +110,7 @@ This eliminates hallucinated file paths and keeps all citations to real code.
 ## Quality checklist before final assembly
 
 - [ ] Every `inline code` reference is a real file/table/route in the repo
-- [ ] Every diagram renders in a Mermaid preview (e.g., GitHub markdown, mermaid.live)
+- [ ] Every diagram renders (D2 diagrams via `bash docs/scripts/render_d2.sh --svg`; any inline Mermaid in GitHub markdown preview)
 - [ ] All forward-looking KPIs marked `target`
 - [ ] Every ADR has all 6 fields: Status, Context, Options, Decision, Rationale, Consequences
 - [ ] Requirements traceability matrix covers all 26 REQ-IDs

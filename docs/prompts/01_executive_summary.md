@@ -36,7 +36,7 @@ Describe the RCA platform in 3–4 sentences: SMEs (1st-line risk owners, 2nd-li
 | Inconsistent taxonomy application — risk names and scores drift between engagements | |
 | Weak audit evidence: narrative-only, no traceable rationale for ratings | |
 | Time spent on low-value data entry instead of judgment work (2–3 months per RCSA cycle) | |
-| Regulator-grade explainability gaps (SR 11-7, SOC 2 CC7.2) | |
+| Regulator-grade explainability gaps (model-risk guidance, SOC 2 CC7.2) | |
 | Rework between 1st/2nd-line reviews due to incomplete first submissions | |
 | Control-gap blind spots: unmapped or ineffective controls not surfaced until review | |
 
@@ -61,8 +61,8 @@ Fill every cell — do not leave blanks:
 |---|---|---|
 | Core philosophy | | |
 | LLM provider | OpenAI SDK direct / LiteLLM | Azure OpenAI (Cognitive Services) |
-| Embedding model | SentenceTransformer `paraphrase-MiniLM-L6-v2` + FAISS | SentenceTransformer + pgvector / Azure AI Search |
-| Vector store | FAISS (in-process) + `app.assessment_chunks` (pgvector backup) | pgvector on Azure PostgreSQL Flexible |
+| Embedding model | None yet **[Gap — Roadmap]** | None yet **[Gap — Roadmap]** |
+| Retrieval | Category-based chunk selection over `app.document_chunks` (`select_ao_chunks`) | Same; pgvector planned **[Gap — Roadmap]** |
 | Object storage | S3-compatible / Azure Blob | Azure Blob + BYOK (Key Vault) |
 | Auth | Better Auth (self-hosted) | Better Auth + optional Azure AD OIDC |
 | Container platform | Kubernetes + Helm (`deploy/on-premise/helm/`) | AKS / vCluster |
@@ -84,8 +84,8 @@ Produce a table: `Decision area` × `Choice` × `Rationale`. Must include all of
 | Decision area | Choice | Rationale | ADR |
 |---|---|---|---|
 | AI autonomy model | RAG-first, human-reviewed proposals | | ADR-001 |
-| Vector store (Plan A) | FAISS in-process | Sub-millisecond retrieval; no extra infra | ADR-003 |
-| Vector store (Plan B) | pgvector on Azure PostgreSQL Flexible | Persistent, multi-tenant, no separate service | ADR-003 |
+| Retrieval (Plan A) | Category-based chunk selection | Simple, reproducible; adequate for single-document inputs | See `docs/AI_DESIGN.md` |
+| Retrieval (Plan B) | Category-based chunk selection; pgvector on Azure PostgreSQL Flexible planned | Persistent, multi-tenant, no separate service | See `docs/AI_DESIGN.md` |
 | Relational + vector DB | PostgreSQL + pgvector unified | Single connection string, RLS works on both | ADR-003 |
 | Multi-tenancy isolation | Schema-per-tenant + RLS via `set_config` | DB-layer enforcement; single codebase | ADR-002 |
 | Real-time updates | REST + SSE; Redis pub/sub fan-out | SSE simpler than WebSockets; Redis handles multi-worker | ADR-006 |

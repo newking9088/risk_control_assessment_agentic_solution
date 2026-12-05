@@ -1,212 +1,209 @@
-# Risk & Control Assessment — Agentic Solution
+# Fraud Risk & Control Assessment — Agentic Solution
 
-An AI-assisted platform for conducting structured risk and control assessments through a guided 7-step wizard. Analysts identify risks, rate inherent and residual risk, evaluate controls, and export a PDF risk register — with LLM assistance throughout.
+[![CI backend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml)
+[![CI frontend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml)
+[![Security](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/security.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/security.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Stack
+An AI-assisted, multi-tenant platform that turns a business-process document into a rated **fraud risk register**: risks identified, inherent risk scored, controls evaluated, and residual risk computed, through a guided 7-step wizard with a human reviewer in control at every step.
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, Vite 6, TanStack Router, TanStack Query, Zustand, Recharts |
-| Backend | FastAPI, Python 3.13, psycopg3, sentence-transformers, FAISS |
-| Auth | Better Auth v1.2, Express, Node 22 |
-| Database | PostgreSQL 16 + pgvector, Redis 7 |
-| AI | OpenAI-compatible API (streaming SSE) |
+It is **industry-neutral**. The risk taxonomy, control library, and question bank are data files, and synthetic sample packs ship for **banking, e-commerce, and insurance**.
+
+> This project is also a worked example of how I design AI systems: LLMs classify and explain, deterministic code decides the numbers, and people approve the result. See [How the AI works](#how-the-ai-works).
 
 ---
 
-## Prerequisites
+## The problem
+
+A fraud risk assessment (sometimes called a risk and control self-assessment) asks a business unit: *which fraud risks apply to us, how bad could they be, and how well do our controls hold up?* Done by hand it means reading process documents, answering a long questionnaire, mapping risks to controls, and writing defensible rationales. It takes days per unit, and quality varies by who does it.
+
+This tool does the first draft of that work in minutes and keeps it consistent, while leaving every judgment open to review, so the output is something a risk owner or auditor can actually trust.
+
+**Who it is for:** risk and fraud teams in any organization that sells or services customers, such as banks, insurers, online retailers and marketplaces, and fintechs.
+
+## What you get
+
+- **Upload one document** describing a business unit and get an AI-built profile of its fraud surface.
+- **A 96-question diagnostic** answered with cited evidence, using a two-pass design so cost scales with complexity.
+- **Applicable risks** selected from your taxonomy, each with a standardized risk statement, evidence, and a confidence score.
+- **Inherent, control, and residual ratings** from transparent matrices, not opaque model output.
+- **A human-review flag** when the model and the evidence disagree.
+- **Multi-tenant isolation** enforced in the database, role-based access, collaboration, approvals, and an audit trail.
+- **Bring your own data:** upload your taxonomy and control library as spreadsheets.
+
+## The 7-step wizard
+
+| Step | What happens | AI role |
+|---|---|---|
+| 1. Preparation | Basic details and the business-process document | Builds the unit snapshot (overview, fraud surface, profile) |
+| 2. Questionnaire | 96 diagnostic questions in two passes | Answers with evidence; analyst edits |
+| 3. Identify risks | Risks selected from your taxonomy | Applicability, evidence, risk statement, confidence |
+| 4. Inherent risk | Likelihood and five impact dimensions | Proposes labels; code computes the rating |
+| 5. Evaluate controls | Map and score controls per risk | Scores design and operating effectiveness |
+| 6. Risk ratings summary | Residual risk per risk | None, a matrix lookup |
+| 7. Assessment summary | Executive report and risk register | None |
+
+A step-by-step walkthrough with sample inputs is in the [User Guide](docs/USER_GUIDE.md).
+
+## Architecture
+
+![Logical architecture](docs/diagrams/svg/02a_plan_a_logical.svg)
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18, Vite, TanStack Router and Query, Recharts |
+| Backend | FastAPI, Python 3.13, psycopg3 |
+| Auth | Better Auth on Express (Node 22), httpOnly session cookies |
+| Database | PostgreSQL 16 with Row-Level Security, Redis 7 |
+| AI | Any OpenAI-compatible API, provider-agnostic client |
+
+Highlights: **tenant isolation in Postgres RLS** rather than in application code, **session auth** for revocability, and a **GitOps** deployment model. Details are in [Architecture](docs/ARCHITECTURE.md).
+
+## How the AI works
+
+This is a set of **deterministic pipelines with single-shot LLM calls**, not an autonomous agent. That is deliberate: assessments are records people sign and auditors challenge.
+
+![AI pipeline](docs/diagrams/svg/02g_ai_pipeline.svg)
+
+- **The LLM classifies and explains; code decides the number.** Models choose from closed label sets, labels are validated, and ratings come from lookup matrices, so results are reproducible.
+- **Two-pass questionnaire.** A small mandatory profile triggers only the relevant situational questions.
+- **Conservative defaults.** A false "No" hides risk and a false "Yes" costs a reviewer a minute, so ambiguity resolves toward surfacing risk.
+- **Human-review guardrail.** If the model says "not applicable" while two or more relevant answers say "Yes", the risk is flagged for a person.
+- **Industry-adaptable.** Set `ORG_INDUSTRY` to tune vocabulary; swap data files to change taxonomy and controls.
+
+Read the full design, guardrails, and an honest list of known limitations in [docs/AI_DESIGN.md](docs/AI_DESIGN.md), plus the decision records:
+[ADR 003 deterministic scoring](docs/ADR/003-deterministic-scoring-around-llm-labels.md) ·
+[ADR 004 human-in-the-loop flag](docs/ADR/004-human-in-the-loop-review-flag.md) ·
+[ADR 005 chunk selection before vector retrieval](docs/ADR/005-chunk-selection-before-vector-retrieval.md).
+
+---
+
+## Quickstart
+
+### Prerequisites
 
 | Tool | Version | Notes |
 |------|---------|-------|
 | Docker Desktop | latest | must be running |
 | Python | 3.13 | |
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | latest | Python package manager |
-| Node.js | 22 | |
-| npm | 10+ | bundled with Node 22 |
-| make | any | Git Bash / WSL on Windows |
+| Node.js | 22 | npm 10+ is bundled |
+| make | any | on Windows use Git Bash or WSL |
 
-> **Windows users:** `make` requires [Git Bash](https://git-scm.com/downloads) or WSL. All commands below assume a bash-compatible shell.
+> **Windows:** run the commands below from Git Bash or WSL. `make start` writes logs to `/tmp` and `make stop` uses `pkill`, which need a bash environment.
 
----
-
-## Local setup
-
-### 1. Clone and enter the repo
+### 1. Clone
 
 ```bash
 git clone https://github.com/newking9088/risk_control_assessment_agentic_solution.git
 cd risk_control_assessment_agentic_solution
 ```
 
-### 2. Copy environment files
+### 2. Configure
 
 ```bash
 cp .env.example .env
 cp backend/.env.example backend/.env
 cp auth-service/.env.example auth-service/.env
+openssl rand -hex 32   # paste into auth-service/.env as BETTER_AUTH_SECRET
 ```
 
-The defaults work out of the box for local development. The only value you may want to set is `OPENAI_API_KEY` in `backend/.env` — AI features degrade gracefully if it is unset.
+Defaults work for local development. To enable the AI features, set `OPENAI_API_KEY` in `backend/.env` (and optionally `OPENAI_API_URL`, `OPENAI_MODEL`, and `ORG_INDUSTRY`). Without a key the app still runs, but AI steps return empty results and you complete the assessment manually.
+
+### 3. Install, create the database, start
 
 ```bash
-# Optional: enable LLM features
-# Edit backend/.env and set:
-# OPENAI_API_KEY=sk-...
+make install     # backend (uv), frontend and auth service (npm)
+make db-fresh    # start Postgres and Redis, apply all migrations, seed demo users
+make start       # auth :3001, backend :8000, frontend :3000
 ```
 
-### 3. Generate a Better Auth secret
-
-Replace the placeholder in `auth-service/.env`:
-
-```bash
-# Paste the output into auth-service/.env as BETTER_AUTH_SECRET=<value>
-openssl rand -hex 32
-```
-
-### 4. Install dependencies
-
-```bash
-make install
-```
-
-This runs `uv sync --extra dev` for the backend, and `npm install --legacy-peer-deps` for the frontend and auth service.
-
-### 5. Start the database, apply schema, seed demo users
-
-```bash
-make db-fresh
-```
-
-This will:
-- Stop any existing containers (`docker compose down`)
-- Start PostgreSQL 16 + pgvector and Redis 7
-- Wait for the database to be healthy
-- Apply `db_provisioning/db/init/001_app_schema.sql` and `002_auth_schema.sql`
-- Seed three demo users via the auth service
-
-> If `db-fresh` fails on the seed step, the database container may not have been ready in time. Run `make db-seed` separately once `docker compose ps` shows the db container as `healthy`.
-
-### 6. Start all services
-
-```bash
-make start
-```
-
-This starts three processes in the background:
-
-| Service | URL | Log |
-|---------|-----|-----|
-| Frontend (Vite) | http://localhost:3000 | `/tmp/rca-frontend.log` |
-| Backend (FastAPI) | http://localhost:8000 | `/tmp/rca-backend.log` |
-| Auth service (Express) | http://localhost:3001 | `/tmp/rca-auth.log` |
-
-Allow 5–10 seconds for all services to finish starting.
-
-### 7. Open the app
-
-Navigate to **http://localhost:3000** and sign in with a demo account:
+Open **http://localhost:3000** and sign in with a demo account (**local development only**):
 
 | Email | Password | Role |
 |-------|----------|------|
+| `admin@example.com` | `Admin@1234` | admin |
 | `analyst@example.com` | `Analyst1234!` | analyst |
 | `lead@example.com` | `Lead1234!` | delivery_lead |
 | `viewer@example.com` | `Viewer1234!` | viewer |
 
----
+Override the seeded passwords with `SEED_ADMIN_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_LEAD_PASSWORD`, and `SEED_VIEWER_PASSWORD`.
 
-## Day-to-day commands
+### 4. Try it with a sample pack
+
+1. On the dashboard, upload a **controls** file, then a **taxonomy** file, from `docs/samples/<industry>/` (`banking`, `ecommerce`, or `insurance`).
+2. Create an assessment and, in Step 1, upload that industry's `business_process.docx`.
+3. Walk through the wizard. The [User Guide](docs/USER_GUIDE.md) explains each step.
+
+All sample data is synthetic.
+
+### Full stack in containers
+
+`docker compose -f docker-compose.local.yml up --build` runs the backend, frontend, and auth service in containers as well (it needs the same `.env` files).
+
+## Everyday commands
 
 ```bash
-make start        # start all services (also starts DB if not running)
-make stop         # stop services and containers
-make logs         # tail all service logs
-make ps           # show container and process status
-make test         # run backend (pytest) and frontend (vitest) tests
-make lint         # ruff + black check (backend), eslint (frontend + auth)
-make db-fresh     # full DB reset: wipe, re-apply schema, re-seed
-make fresh        # full reset: stop everything, wipe DB, restart
-make help         # list all available targets
+make start      # start services (starts DB if needed)
+make stop       # stop services and containers
+make logs       # tail service logs
+make test       # backend pytest + frontend vitest
+make lint       # ruff + black (backend), eslint (frontend, auth)
+make db-fresh   # wipe DB, re-apply all migrations, re-seed
+make help       # list all targets
 ```
 
-### Useful URLs when running locally
+Backend integration tests use the real Postgres from `make db-up`; the database is not mocked.
 
 | URL | Description |
 |-----|-------------|
 | http://localhost:3000 | Frontend app |
 | http://localhost:8000/api/docs | FastAPI Swagger UI |
 | http://localhost:8000/api/health | Backend health check |
-| http://localhost:3001/api/auth | Better Auth base URL |
 
----
-
-## Assessment wizard steps
-
-1. **Preparation** — title, owner, business unit, scope, date
-2. **Questionnaire** — governance and operational diagnostic (8 questions)
-3. **Identify Risks** — add risks by category and source (EXT/INT)
-4. **Inherent Risk** — rate likelihood × impact before controls
-5. **Evaluate Controls** — document controls per risk with effectiveness ratings (1–4)
-6. **Residual Risk** — re-rate after controls
-7. **Summary** — radar chart (inherent vs residual), risk register, PDF export
-
----
-
-## Project structure
+## Repository layout
 
 ```
-backend/              FastAPI API server (Python 3.13, psycopg3)
-frontend/             React SPA (Vite, TanStack Router)
-auth-service/         Session auth service (Better Auth, Express)
-db_provisioning/
-  db/init/            SQL schema files applied on first container start
-    001_app_schema.sql   app.* tables, RLS policies, grants
-    002_auth_schema.sql  auth.* tables (Better Auth schema)
-  seed/               Seed scripts
-docs/                 Architecture, API reference, runbook, ADRs
-.github/
-  workflows/          CI (lint/test/build) and CD (GHCR + 4-env deploy)
-  CONTRIBUTING.md     Branch model, commit style, PR flow
-Makefile              All dev commands
-docker-compose.yml    DB + Redis for local development
+backend/            FastAPI app: routes/, services/ (the AI pipeline), infra/, config/
+frontend/           React SPA: routes/, features/wizard/steps/
+auth-service/       Better Auth service (Express)
+db_provisioning/    SQL migrations (db/init/001 … 017), applied in order
+docs/
+  AI_DESIGN.md      How the AI works, guardrails, limitations
+  ARCHITECTURE.md   System design and diagrams
+  USER_GUIDE.md     Wizard walkthrough
+  API.md            Endpoint reference
+  RUNBOOK.md        Operations
+  ADR/              Architecture decision records
+  samples/          Synthetic sample packs: banking, ecommerce, insurance
+  diagrams/         D2 sources and rendered SVGs
+.github/workflows/  CI (lint, test, build), security scans, image build
 ```
 
----
+## Roadmap
+
+- Golden-set evaluation harness for applicability and rating labels, run in CI.
+- Prompt registry with versions recorded alongside each result.
+- Prompt-injection defenses for uploaded documents and schema-validated model output.
+- Semantic retrieval (pgvector) for large or multi-document assessments.
+- Per-assessment industry setting, token and cost metering.
 
 ## Troubleshooting
 
-**`make db-schema` fails with "could not connect to server"**
-The DB container is not yet healthy. Wait a moment and retry, or run `docker compose ps` to check its status.
+**`make db-schema` fails with "could not connect to server".** The container is not healthy yet. Check `docker compose ps` and retry.
 
-**`make db-seed` fails with "connection refused" on port 3001**
-The auth service must be running before seeding. Run `make start` first, wait ~5 seconds, then run `make db-seed`.
+**`make db-seed` fails or login says "invalid credentials".** The seed runs the auth service code in-process and needs a reachable database. Run `make db-seed` again once the DB is healthy.
 
-**`make start` fails on Windows with "command not found: make"**
-Open Git Bash (not PowerShell or CMD) and retry.
+**`make: command not found` on Windows.** Use Git Bash or WSL rather than PowerShell or CMD.
 
-**Login fails with "invalid credentials" after `make db-fresh`**
-The seed may have run before the auth service was ready. Run `make db-seed` again.
+**FastAPI docs return 404.** Set `ENABLE_DOCS=true` in `backend/.env`.
 
-**FastAPI docs return 404**
-Check `ENABLE_DOCS=true` is set in `backend/.env`.
+## More documentation
 
----
+[Architecture](docs/ARCHITECTURE.md) · [AI Design](docs/AI_DESIGN.md) · [User Guide](docs/USER_GUIDE.md) · [API](docs/API.md) · [Runbook](docs/RUNBOOK.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## Documentation
+Kubernetes and ArgoCD manifests live in a separate GitOps repository that the CD workflow updates; see [`update-gitops.yaml`](.github/workflows/update-gitops.yaml).
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [API Reference](docs/API.md)
-- [Runbook](docs/RUNBOOK.md)
-- [ADR 001 — Session auth over JWT](docs/ADR/001-session-auth-over-jwt.md)
-- [ADR 002 — PostgreSQL RLS with app.current_tenant_id](docs/ADR/002-postgres-rls-with-app-current-tenant.md)
+## License
 
-## Deployment
-
-See the [GitOps repository](https://github.com/newking9088/risk_control_assessment_agentic_solution_gitops) for Kubernetes / ArgoCD deployment manifests.
-
-## Contributing
-
-See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
-
-## Security
-
-See [SECURITY.md](SECURITY.md) for the vulnerability reporting policy.
+[MIT](LICENSE)

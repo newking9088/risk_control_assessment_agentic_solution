@@ -34,12 +34,12 @@ Output heading: `## 4. Non-functional requirements`
 | Account lockout | Auth | 5 failures → 15 min lock; `auth:failed_login` audit event | SOC 2 CC6.1 |
 | MFA for privileged roles | Auth | TOTP required for `delivery_lead`; OIDC MFA delegation | SOC 2 CC6.1 |
 | RBAC on all endpoints | Authz | `require_minimum_role()` dependency on every router | SOC 2 CC6.3 |
-| Rate limiting | API | `slowapi` on LLM generation endpoints | FFIEC |
+| Rate limiting | API | `slowapi` on LLM generation endpoints | regulator guidance (example) |
 | CSRF protection | API | Double-submit cookie (`backend/app/middleware/csrf.py`) | OWASP Top 10 A01 |
 | Input validation | API | Pydantic models on all request schemas | OWASP Top 10 A03 |
 | File upload security | API | MIME allowlist + magic-byte check + 50 MB limit + AV scan | SOC 2 CC6.6 |
 | No stack traces in prod | API | `FastAPI(debug=False)`; RFC 7807 error format | SOC 2 CC7.3 |
-| Prompt injection prevention | AI | `bleach` input sanitization before LLM call | SR 11-7 §III |
+| Prompt injection prevention | AI | `bleach` input sanitization before LLM call | model-risk guidance |
 | XSS prevention | Frontend | `DOMPurify` on all AI-generated HTML | OWASP Top 10 A03 |
 | Multi-tenant data isolation | Data | RLS via `set_config('app.current_tenant_id', ...)` | SOC 2 CC6.3; GDPR Art. 32 |
 | Secrets in vault | Secrets | Env vars (Plan A) / Azure Key Vault (Plan B); never in code | SOC 2 CC6.1 |
@@ -63,8 +63,8 @@ Output heading: `## 4. Non-functional requirements`
 | GDPR Art. 5 | Data minimisation, purpose limitation | PII classification; no PII in logs; chunked text only |
 | GDPR Art. 17 | Right to erasure | Soft-delete + legal-hold flag on `assessments`; cascade on chunks |
 | GDPR Art. 32 | Technical security measures | TLS; RLS; BYOK; access logs |
-| SR 11-7 (Fed Reserve / OCC) | Model risk management | Prompt + model + tokens + user logged per AI decision; HITL |
-| FFIEC | Fraud risk management | Taxonomy lock during assessment; approval workflow |
+| Model risk management guidance (example) | Model risk management | Prompt + model + tokens + user logged per AI decision; HITL |
+| regulator guidance (example) | Fraud risk management | Taxonomy lock during assessment; approval workflow |
 | IIA IPPF Std 2010 | Risk-based audit planning | Consistent taxonomy; cross-AU comparability |
 | IIA IPPF Std 2120 | Risk management assurance | Residual risk deterministic; human approval required |
 | COSO ERM 2017 Principle 12 | Risk response | Control-gap surfacing in assessment summary |

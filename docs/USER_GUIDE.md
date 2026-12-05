@@ -23,17 +23,21 @@ Before creating any assessment, upload the two reference datasets from the **das
 
 Upload your controls file. This defines every control available for mapping — Control ID, Type, Name, Description, and whether it is a Key Control.
 
-> **Default:** The app ships with the **Acme Fraud Risk Framework** controls (EFC / EDC / IFC series). If your organization has its own controls library — e.g., "XYZ Corp Controls" — upload that file instead and select it as your source when creating an assessment.
-
-**Sample file for testing:** [`docs/acme_controls.xlsx`](acme_controls.xlsx)
-
 ### 2. Upload Risk Taxonomy
 
 Upload your taxonomy file. This defines the L1 → L2 → L3 → L4 risk hierarchy used to identify and classify applicable risks.
 
-> **Default:** The app uses the **Acme Fraud Risk Framework** taxonomy. Future versions will support organization-specific taxonomies selected per assessment.
+### Pick a sample pack for your industry
 
-**Sample file for testing:** [`docs/acme_taxonomy.xlsx`](acme_taxonomy.xlsx)
+The application is industry-neutral. Use your own organization's files, or start from a synthetic sample pack:
+
+| Industry | Controls | Taxonomy | Business process description |
+|---|---|---|---|
+| Banking | [`controls.xlsx`](samples/banking/controls.xlsx) | [`taxonomy.xlsx`](samples/banking/taxonomy.xlsx) | [`business_process.docx`](samples/banking/business_process.docx) |
+| E-commerce | [`controls.xlsx`](samples/ecommerce/controls.xlsx) | [`taxonomy.xlsx`](samples/ecommerce/taxonomy.xlsx) | [`business_process.docx`](samples/ecommerce/business_process.docx) |
+| Insurance | [`controls.xlsx`](samples/insurance/controls.xlsx) | [`taxonomy.xlsx`](samples/insurance/taxonomy.xlsx) | [`business_process.docx`](samples/insurance/business_process.docx) |
+
+All sample data is synthetic. The `Source` column in each file (e.g. `ECOMMERCE`) becomes the source key you select when creating an assessment. To adapt the vocabulary the AI uses in its rationales, set `ORG_INDUSTRY` (for example `e-commerce`) in `backend/.env`.
 
 Once both files are uploaded they are available to every assessment in your tenant — you do not need to re-upload them for each new assessment.
 
@@ -53,9 +57,9 @@ This is a single page. Fill in all sections, then click **"Next"** to proceed to
 
 | Field | Example |
 |---|---|
-| Assessment Unit Name | `Consumer Contact Center` |
-| AU ID | `Consumer Contact Center #127` |
-| Business Unit | `Retail` |
+| Assessment Unit Name | `Online Checkout` |
+| AU ID | `UNIT-001` |
+| Business Unit | `Commerce` |
 | Assessment Date | `2026-05-01` |
 | Assessment Owner | `Jane Smith` |
 
@@ -68,11 +72,11 @@ Upload a document describing the business unit in detail. This is the single mos
 A good business details document includes:
 - **Business Process Overview** — what the unit does and who it serves
 - **Individual process descriptions** — e.g., *Process #101: Customer Inquiry Handling*, *Process #102: Complaint Resolution*, *Process #103: Account Services & Transaction Support*
-- **Systems used** — CRM, core banking, authentication platforms, etc.
+- **Systems used** — CRM, order management, claims or core banking platforms, authentication services, etc.
 - **Business Volume & Activity Metrics** — daily call volume, transaction counts, escalation rates, etc.
 - **Assessment Unit Summary** — a brief narrative of the unit's risk environment
 
-**Sample file for testing:** [`docs/business_process_details.docx`](business_process_details.docx) — a pre-filled example for the *Consumer Contact Center #127* assessment unit, ready to upload as-is.
+**Sample files for testing:** one synthetic example per industry in [`docs/samples/`](samples/) (`business_process.docx`), ready to upload as-is.
 
 The richer and more specific this document, the more accurate the AI's risk identification, questionnaire answers, and control mappings will be throughout the wizard.
 
@@ -103,7 +107,7 @@ Choose the scope of the assessment:
 
 ### Source Selection
 
-If more than one controls library or taxonomy has been uploaded, select which sources to use for this assessment. For organizations using the Acme defaults this is pre-selected automatically.
+If more than one controls library or taxonomy has been uploaded, select which sources to use for this assessment. For organizations using the default framework this is pre-selected automatically.
 
 ---
 

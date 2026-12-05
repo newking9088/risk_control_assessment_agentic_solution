@@ -10,7 +10,7 @@
 - **Platform short-name:** RCA (Risk & Control Assessment)
 - **Repos in context:**
   - App repo: `risk_control_assessment_agentic_solution`
-  - IaC repo: Terraform infrastructure repo
+  - Optional infrastructure-as-code and GitOps repos live separately and are not part of this repo
 
 ## Rule 1 — Ground every statement in the repo
 
@@ -20,15 +20,15 @@ Cite exact file paths, module names, class names, function names, Terraform modu
 
 Use GitHub-flavored markdown tables whenever content is comparable, enumerable, or matrix-shaped (capabilities, NFRs, RBAC, ADR options, risks, etc.).
 
-## Rule 3 — Diagrams as Mermaid
+## Rule 3 — Diagrams
 
-Use fenced Mermaid blocks (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram`, `C4Context`). Every major section must include at least one diagram. Keep diagrams legible (≤ 25 nodes); split into multiple diagrams if larger.
+Reference the D2 diagrams in `docs/diagrams/` (rendered SVGs in `docs/diagrams/svg/`). Where a new diagram is needed inline, use a fenced Mermaid block (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram`). Every major section must include at least one diagram. Keep diagrams legible (≤ 25 nodes); split into multiple diagrams if larger.
 
 ## Rule 4 — Two deployment plans side-by-side
 
 Where meaningful, show both:
-- **Plan A — Cloud-Agnostic / On-Premises:** Kubernetes + Helm (`deploy/on-premise/helm/`), self-hosted PostgreSQL+pgvector, Redis, LiteLLM, Better Auth, FAISS in-process
-- **Plan B — Azure-Native (Enterprise):** AKS/vCluster, Azure PostgreSQL Flexible + pgvector, Azure Cache for Redis, Azure OpenAI (Cognitive Services), Azure AI Search, Service Bus, Azure Blob + BYOK, Key Vault, Log Analytics
+- **Plan A — Cloud-Agnostic / On-Premises:** Kubernetes + Helm (`deploy/on-premise/helm/`), self-hosted PostgreSQL+pgvector, Redis, LiteLLM, Better Auth
+- **Plan B — Azure-Native:** AKS/vCluster, Azure PostgreSQL Flexible + pgvector, Azure Cache for Redis, Azure OpenAI (Cognitive Services), Azure AI Search, Service Bus, Azure Blob + BYOK, Key Vault, Log Analytics
 
 ## Rule 5 — Multi-tenancy is first-class
 
@@ -40,7 +40,7 @@ Call out: prompt safety, PII handling, cost, observability, human-in-the-loop, e
 
 ## Rule 7 — Compliance lens
 
-Map every relevant claim to at least one of: GDPR, SOC 2 Type II, SOX ICFR, SR 11-7, FFIEC, IIA IPPF Std, COSO ERM 2017.
+Where relevant, map claims to the frameworks the adopting organization follows. Examples only: GDPR, SOC 2 Type II, SOX ICFR, model-risk management guidance, COSO ERM. Do not assume a specific industry or regulator.
 
 ## Rule 8 — Traceability
 
@@ -96,3 +96,7 @@ The document uses this exact numbering — do not deviate:
 ## 6. Appendix 1 — Architecture decision records (ADRs)
 ## 7. Appendix 2 — Requirements traceability matrix
 ```
+
+## Rule 11 — Implemented versus planned
+
+Describe only what the code does. Retrieval is **category-based chunk selection** (`select_ao_chunks`), not vector search. Embedding models, FAISS, pgvector retrieval, and `tiktoken` context budgeting are **not implemented**; mark them **[Gap — Roadmap]**. LLM calls are single-shot JSON completions with deterministic scoring in code; there are no autonomous agents or tool-calling loops. See `docs/AI_DESIGN.md` for the authoritative description.

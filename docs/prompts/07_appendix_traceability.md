@@ -37,8 +37,8 @@ Coverage values: `Full` | `Partial — <mitigation/assumption>` | `None — <gap
 | REQ-004 | Control mapping and gap detection | `project_setup_prompt.md` | `generate_mapped_risks`, `services/risk_mapping/` | §3.4 | Full |
 | REQ-005 | Control effectiveness scoring with evidence | `project_setup_prompt.md` | `services/scorecard/` | §3.4 | Full |
 | REQ-006 | Deterministic residual risk computation | `project_setup_prompt.md` | `generate_residual_risk` (no LLM; deterministic matrix) | §3.4 | Full |
-| REQ-007 | Full audit trail for all AI decisions | `project_setup_prompt.md`; SR 11-7 | `app.audit_events`, `app.chat_telemetry`; prompt + chunks + model + user + timestamp per decision | §4.1, §4.2 | Full |
-| REQ-008 | Human-in-the-loop approval gate | `project_setup_prompt.md`; SR 11-7 | WIP state machine (`app.wip_sessions`), `app.approval_requests` | §4.2 | Full |
+| REQ-007 | Full audit trail for all AI decisions | `project_setup_prompt.md`; model-risk guidance | `app.audit_events`, `app.chat_telemetry`; prompt + chunks + model + user + timestamp per decision | §4.1, §4.2 | Full |
+| REQ-008 | Human-in-the-loop approval gate | `project_setup_prompt.md`; model-risk guidance | WIP state machine (`app.wip_sessions`), `app.approval_requests` | §4.2 | Full |
 | REQ-009 | Multi-tenancy with strict data isolation | `project_setup_prompt.md` | `app.tenants`, RLS via `set_config`, `tenant_id` on all `app.*` tables | §2.6, §3.3 | Full |
 | REQ-010 | RBAC (viewer / analyst / delivery_lead) | `project_setup_prompt.md` | `require_minimum_role()` middleware; `app.role_config`; Better Auth roles | §2.6, §3.2 | Full |
 | REQ-011 | Document upload and RAG pipeline | `project_setup_prompt.md` | `risk_control_upload`, extraction (`pdfplumber`, `PyMuPDF`, `python-docx`, `openpyxl`), `backend/app/core/`, FAISS + pgvector | §3.5 | Full |
@@ -53,7 +53,7 @@ Coverage values: `Full` | `Partial — <mitigation/assumption>` | `None — <gap
 | REQ-020 | Azure-native deployment (Plan B) | `project_setup_prompt.md` | IaC repo Terraform modules; AKS; Azure PostgreSQL Flexible; Azure Blob + BYOK; Key Vault | §2.2 | Full |
 | REQ-021 | GDPR compliance (data minimisation, erasure) | GDPR Arts. 5, 17, 32 | Legal-hold flag; soft-delete; no PII in logs; PII classification | §4.1 | Partial — bulk erasure API is [Gap — Phase 3] |
 | REQ-022 | SOX ICFR audit trail (7-year retention) | SOX ICFR | `app.audit_events`; 7-year retention policy; legal-hold | §4.1, §3.3 | Full |
-| REQ-023 | SR 11-7 model risk management | Federal Reserve SR 11-7 | Prompt + model + tokens logged; HITL; golden-set eval; override logging | §4.2 | Partial — formal model validation programme is [Gap — Phase 3] |
+| REQ-023 | model-risk guidance model risk management | Model risk management guidance (example) | Prompt + model + tokens logged; HITL; golden-set eval; override logging | §4.2 | Partial — formal model validation programme is [Gap — Phase 3] |
 | REQ-024 | SOC 2 Type II evidence | AICPA SOC 2 | `audit_events`; access logs; encryption; RBAC; incident runbook | §4.1 | Partial — formal audit engagement not yet initiated [Gap — Phase 3] |
 | REQ-025 | Observability and alerting | `project_setup_prompt.md` | Prometheus + Grafana (Plan A) / Azure Monitor (Plan B); `python-json-logger`; alert thresholds | §4.3 | Full (Plan A); Partial (Plan B — [Gap — Phase 3]) |
 | REQ-026 | Cost allocation per tenant | `project_setup_prompt.md` | `chat_telemetry` token logging; resource quotas; chargeback report | §4.5 | Partial — chargeback report UI is [Gap — Phase 3] |
@@ -80,7 +80,7 @@ Coverage values: `Full` | `Partial — <mitigation/assumption>` | `None — <gap
 | REQ-ID | Gap | Phase | Mitigation until resolved |
 |---|---|---|---|
 | REQ-021 | Bulk erasure API for GDPR right-to-erasure at scale | Phase 3 | Manual process via `delivery_lead` admin console; legal-hold flag prevents accidental deletion |
-| REQ-023 | Formal SR 11-7 model validation programme (independent validation, ongoing monitoring programme) | Phase 3 | Architecture provides evidence artefacts (`audit_events`, golden-set eval); formal programme requires risk practice engagement |
+| REQ-023 | Formal model-risk guidance model validation programme (independent validation, ongoing monitoring programme) | Phase 3 | Architecture provides evidence artefacts (`audit_events`, golden-set eval); formal programme requires risk practice engagement |
 | REQ-024 | Formal SOC 2 Type II audit engagement | Phase 3 | Architecture designed for SOC 2 evidence; audit engagement to be initiated after Phase 3 hardening |
 | REQ-025 | Plan B Azure Monitor / Log Analytics full configuration | Phase 3 | Plan A Prometheus stack fully operational; Plan B IaC module scaffolded but not yet deployed |
 | REQ-026 | Chargeback report UI in admin console | Phase 3 | Token costs logged in `chat_telemetry`; manual SQL export available to `delivery_lead` |
@@ -183,10 +183,10 @@ Every component is justified by at least one REQ-ID. No gold-plating.
 | TFE | Terraform Enterprise — managed Terraform with remote state and approval workflows |
 | FAISS | Facebook AI Similarity Search — in-process vector similarity search library |
 | vCluster | Virtual Kubernetes Cluster — lightweight K8s cluster running inside a host cluster |
-| FFIEC | Federal Financial Institutions Examination Council |
+| regulator guidance (example) | Example financial-regulator guidance |
 | IIA IPPF | Institute of Internal Auditors — International Professional Practices Framework |
 | COSO ERM | Committee of Sponsoring Organisations — Enterprise Risk Management framework |
-| SR 11-7 | Federal Reserve / OCC Supervisory Guidance on Model Risk Management |
+| model-risk guidance | Supervisory guidance on model risk management (example) |
 | RCSA | Risk and Control Self-Assessment |
 | RCA | Risk & Control Assessment (this platform) |
 | WIP | Work In Progress — draft state of an assessment step before analyst approval |

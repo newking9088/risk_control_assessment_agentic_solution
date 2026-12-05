@@ -54,7 +54,7 @@ For each ADR use this exact template:
 Produce all 10 ADRs:
 
 **ADR-001 — RAG-first, conservative-autonomy AI over fully agentic design**
-- Context: the platform needs AI to assist with risk assessment. Options range from fully autonomous agents (no human in the loop) to fully manual (AI disabled). The key constraint: every AI output must be defensible to regulators (SR 11-7).
+- Context: the platform needs AI to assist with risk assessment. Options range from fully autonomous agents (no human in the loop) to fully manual (AI disabled). The key constraint: every AI output must be defensible to regulators (model-risk guidance).
 - Options: (1) Fully agentic — LLM autonomously saves assessment records, (2) RAG-first with HITL — LLM proposes, analyst approves, (3) Deterministic rules only — no LLM
 - Decision: RAG-first with HITL
 - Revisit trigger: when regulator guidance explicitly allows autonomous AI writing to audit records without human sign-off
@@ -66,11 +66,11 @@ Produce all 10 ADRs:
 - Cite: `db_provisioning/db/init/001_app_schema.sql`
 - Revisit trigger: tenant count > 500 or tenant data size > 1 TB
 
-**ADR-003 — PostgreSQL + pgvector as unified OLTP + vector store; FAISS in-process (Plan A)**
+**ADR-003 — PostgreSQL with pgvector image as the single data store; vector retrieval deferred [Gap — Roadmap]**
 - Context: need vector similarity search for RAG retrieval. Options include dedicated vector DBs (Pinecone, Weaviate, Qdrant) vs. extending PostgreSQL.
 - Options: (1) Pinecone (managed, hosted), (2) Qdrant (self-hosted), (3) pgvector extension on existing PostgreSQL, (4) FAISS in-process + pgvector as backup
-- Decision: FAISS in-process (Plan A) for sub-millisecond latency + pgvector on PostgreSQL (both plans) for persistence
-- Revisit trigger: corpus exceeds single-pod FAISS memory; or retrieval latency SLA cannot be met
+- Decision: keep PostgreSQL (pgvector image, `document_chunks.embedding` column) as the only store; use category-based chunk selection today and add pgvector retrieval when inputs outgrow it
+- Revisit trigger: assessments span multiple or large documents, or category-based selection stops finding relevant context
 
 **ADR-004 — Frontend stack: React + TypeScript + Vite + TanStack Router/Query + Zustand**
 - Context: need a modern, type-safe frontend for a multi-step wizard with real-time AI progress.
@@ -80,7 +80,7 @@ Produce all 10 ADRs:
 - Revisit trigger: SSR/SEO requirements emerge (unlikely for an internal tool)
 
 **ADR-005 — Human-in-the-loop default for all persisted AI outputs**
-- Context: SR 11-7 and internal policy require that AI model outputs used in risk assessments be reviewed and approved by a named human before they are included in the official assessment record.
+- Context: model-risk guidance and internal policy require that AI model outputs used in risk assessments be reviewed and approved by a named human before they are included in the official assessment record.
 - Options: (1) AI auto-saves, analyst can override, (2) AI proposes, analyst must explicitly approve, (3) AI disabled; fully manual
 - Decision: AI proposes; analyst must explicitly approve every field before it persists to `assessment_*`; enforced by WIP state machine (`draft → reviewed → approved → saved`) and `app.approval_requests`
 - Cite: `app.wip_sessions`, `app.approval_requests`
@@ -210,7 +210,7 @@ Effort estimate: `target` — 3–6 weeks; BYOK key migration is the highest-ris
 
 **Technical:**
 - *Why not LangChain / LlamaIndex?* The platform's AI use cases are narrow and well-defined. A full agent framework adds dependency weight and non-determinism that would complicate regulatory audit of AI decisions. See ADR-001.
-- *Why FAISS in Plan A instead of pgvector only?* FAISS provides sub-millisecond in-process retrieval, eliminating the network round-trip to PostgreSQL. pgvector is used as the persistent backup. See ADR-003.
+- *Why no vector search yet?* Inputs are single business-process documents that fit in a few chunks, so category-based selection is simpler and reproducible. See `docs/AI_DESIGN.md`.
 - *Why a separate auth service instead of FastAPI-native JWT?* Server-side session revocation, pluggable OIDC, and no token storage in localStorage. See ADR-007.
 
 **Business:**
@@ -219,7 +219,7 @@ Effort estimate: `target` — 3–6 weeks; BYOK key migration is the highest-ris
 - *What does "human-in-the-loop" mean in practice?* Every AI-proposed value requires an explicit analyst click to accept, reject, or edit before it is saved to the database. This is enforced in code via the WIP state machine, not policy.
 
 **Compliance:**
-- *Does the platform meet SR 11-7?* The architecture addresses the key SR 11-7 requirements: model documentation (logged per call), validation (golden-set eval), ongoing monitoring (monthly sampling), effective challenge (analyst override with logging). Full compliance requires a model risk management programme on top of the platform.
+- *Does the platform meet model-risk guidance?* The architecture addresses the key model-risk guidance requirements: model documentation (logged per call), validation (golden-set eval), ongoing monitoring (monthly sampling), effective challenge (analyst override with logging). Full compliance requires a model risk management programme on top of the platform.
 - *Can we get a SOC 2 Type II report?* The architecture is designed to support SOC 2 evidence collection (`audit_events`, `approval_requests`, access logs, encryption). A formal audit engagement is required to obtain the report.
 
 ---

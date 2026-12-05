@@ -36,7 +36,6 @@ Produce a **C4 Container diagram** (Mermaid `C4Container` or `flowchart TB`) sho
 - Express Auth Service (Better Auth, `:8001`)
 - PostgreSQL 16 + pgvector (`app` schema + `auth` schema)
 - Redis 7 (cache, SSE pub/sub, session store)
-- FAISS Index (in-process, `backend/app/core/`)
 - Object Storage (S3-compatible / Azure Blob, `backend/app/infra/blob_storage.py`)
 - Prometheus + Grafana (observability)
 
@@ -106,7 +105,6 @@ Split into two diagrams if the single ER becomes unreadable (> 25 entities).
 | Relational + vector | PostgreSQL 16 + pgvector | Self-hosted | Azure PostgreSQL Flexible | Assessments, chunks, audit | Confidential |
 | Cache / pub-sub | Redis 7 | Self-hosted | Azure Cache for Redis | SSE fan-out, session cache | Internal |
 | Object storage | Blob | S3-compatible | Azure Blob + BYOK | Documents, artifacts | Confidential |
-| In-process index | FAISS | In-pod memory | N/A (pgvector used) | Sub-ms vector retrieval | N/A |
 
 **Multi-tenant isolation diagram** — show RLS policy flow:
 1. Request arrives with session cookie
@@ -114,16 +112,7 @@ Split into two diagrams if the single ER becomes unreadable (> 25 entities).
 3. DB cursor sets `set_config('app.current_tenant_id', tenant_id)`
 4. PostgreSQL RLS policy filters all `app.*` queries automatically
 
-**FAISS vs. pgvector decision matrix:**
-
-| Criterion | FAISS (Plan A) | pgvector (Plan B) |
-|---|---|---|
-| Query latency | Sub-millisecond (in-process) | 5–20 ms (network round-trip) |
-| Persistence | Rebuild on pod restart | Persistent |
-| Multi-tenant filtering | Pre-filter before FAISS query | Native WHERE clause |
-| Operational complexity | Low (no extra infra) | Medium (PG extension) |
-| Max scale | Single-pod memory limit | PostgreSQL cluster scale |
-| Plan | A only | Both (backup in A, primary in B) |
+**Retrieval:** the implemented system uses category-based chunk selection over `app.document_chunks` (`select_ao_chunks`). Vector retrieval with pgvector is a roadmap item **[Gap — Roadmap]**; do not draw FAISS or embedding steps as implemented.
 
 ---
 
@@ -134,9 +123,8 @@ Split into two diagrams if the single ER becomes unreadable (> 25 entities).
 ```
 Upload → Extraction (pdfplumber / PyMuPDF / python-docx / openpyxl)
        → Chunking (backend/app/core/)
-       → Embedding (SentenceTransformer paraphrase-MiniLM-L6-v2, dim 384)
-       → FAISS Index (Plan A) + app.assessment_chunks pgvector (both plans)
-       → Retrieval (k-NN + tenant pre-filter + temporal filter)
+       → app.document_chunks (tagged by category)
+       → Chunk selection by category and order (`select_ao_chunks`)
        → Prompt construction (backend/app/prompts/)
        → LLM call (OpenAI SDK / LiteLLM / Azure OpenAI)
        → Structured output (respond_json with fallback parse)
@@ -220,33 +208,33 @@ Include: who can trigger each transition; which `app.wip_sessions` and `app.appr
 | Auth | Session-based auth | Better Auth; httpOnly, secure, sameSite=strict | SOC 2 CC6.2 |
 | Auth | Account lockout | 5 failures → 15 min lock; `auth:failed_login` audit event | SOC 2 CC6.1 |
 | API | RBAC | `require_minimum_role()` on every router | SOC 2 CC6.3 |
-| API | Rate limiting | `slowapi` (`backend/app/middleware/rate_limit.py`) | FFIEC |
+| API | Rate limiting | `slowapi` (`backend/app/middleware/rate_limit.py`) | regulator guidance (example) |
 | API | CSRF protection | Double-submit cookie (`backend/app/middleware/csrf.py`) | OWASP |
 | Input | File upload validation | MIME allowlist + magic-byte check + 50 MB limit + AV scan | SOC 2 CC6.6 |
-| Input | Prompt injection prevention | `bleach` sanitization before LLM call | SR 11-7 §III |
+| Input | Prompt injection prevention | `bleach` sanitization before LLM call | model-risk guidance |
 | Output | XSS prevention | `DOMPurify` on all AI-generated HTML (frontend) | SOC 2 CC6.6 |
 | Data | Multi-tenant isolation | RLS via `set_config` | GDPR Art. 32; SOC 2 CC6.3 |
 | Data | Secrets management | Env vars / Key Vault (Plan B); never in code | SOC 2 CC6.1 |
 | Data | BYOK (Plan B) | Azure Key Vault CMK on PG, Blob, Service Bus | GDPR Art. 32; SOC 2 CC6.7 |
-| Audit | Full provenance | `app.audit_events`, `app.chat_telemetry` | SR 11-7 §III; SOX ICFR |
+| Audit | Full provenance | `app.audit_events`, `app.chat_telemetry` | model-risk guidance; SOX ICFR |
 
 ---
 
 ### 2.7 Key workflow sequence diagrams
 
-Produce one `sequenceDiagram` per flow. Participants: `Browser`, `nginx`, `Backend`, `AuthService`, `Redis`, `PostgreSQL`, `FAISS/pgvector`, `LLM`, `BlobStorage`.
+Produce one `sequenceDiagram` per flow. Participants: `Browser`, `nginx`, `Backend`, `AuthService`, `Redis`, `PostgreSQL`, `LLM`, `BlobStorage`.
 
 **Flow 1 — New assessment + document upload + chunking/embedding**
-Steps: login → create assessment → upload document → validate (MIME + magic bytes + size) → store blob → extract text → chunk → embed → store FAISS + pgvector → return SSE progress events → `assessment_documents` record created.
+Steps: login → create assessment → upload document → validate (MIME + magic bytes + size) → store blob → extract text → chunk → store `app.document_chunks` → `assessment_documents` record created.
 
 **Flow 2 — Risk applicability generation with QA run and analyst edit**
-Steps: analyst triggers applicability → backend calls `services/risk_applicability/` → retrieve chunks (FAISS / pgvector) → construct prompt (`backend/app/prompts/`) → LLM call → parse structured output → store as WIP draft in `app.wip_sessions` → SSE stream to browser → analyst reviews + edits → analyst approves → `assessment_risks` written → `audit_events` written.
+Steps: analyst triggers applicability → backend calls `services/risk_applicability/` → load snapshot and questionnaire answers → construct prompt (`backend/app/prompts/`) → LLM call → parse structured output → store as WIP draft in `app.wip_sessions` → SSE stream to browser → analyst reviews + edits → analyst approves → `assessment_risks` written → `audit_events` written.
 
 **Flow 3 — Inherent risk + controls + residual rating + approval request**
 Steps: inherent ratings generated → analyst approves per risk → control mapping generated → analyst reviews control-gap flags → control effectiveness scored → analyst approves → residual risk computed deterministically (no LLM) → approval request created in `app.approval_requests` → 2nd-line reviewer notified → reviewer approves or rejects → `assessment_risks` + `assessment_controls` finalised.
 
 **Flow 4 — Chat assistant streamed response**
-Steps: analyst types question → backend retrieves top-k chunks (FAISS / pgvector, tenant pre-filter) → constructs prompt with context window budget (tiktoken) → LLM streaming call → SSE stream tokens to browser → `app.chat_messages` + `app.chat_telemetry` written (ephemeral — not persisted to assessment record unless analyst explicitly promotes).
+Steps: analyst types question → backend sends the system prompt and user message (no retrieval yet) → LLM streaming call → SSE stream tokens to browser → `app.chat_messages` + `app.chat_telemetry` written (ephemeral — not persisted to assessment record unless analyst explicitly promotes).
 
 ## Output requirements
 
