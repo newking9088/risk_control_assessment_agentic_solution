@@ -41,7 +41,4 @@ Thumbs.db
 *.log
 
 # uv
-uv.lock
 
-# FAISS index (generated at runtime)
-backend/app/core/faiss_index/
