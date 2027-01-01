@@ -22,7 +22,7 @@ for (const { email, role, password: plain } of SEED_USERS) {
   const user = found?.user
     ?? (await internalAdapter.createUser({
       email, name: email.split("@")[0], emailVerified: true, ...fields,
-    }));
+    }, { method: "admin" }));
 
   if (found) await internalAdapter.updateUser(user.id, fields);
   if (found?.accounts.some((a) => a.providerId === "credential")) {
