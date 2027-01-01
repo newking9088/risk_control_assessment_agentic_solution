@@ -242,7 +242,7 @@ def main() -> None:
     if args.check:
         platform.check(unit)
     print(f"\nReady: {URL}/assessments/{unit}/wizard")
-    print(f"Sign in as {ANALYST['email']} with {ANALYST['password']} (works on this computer only)")
+    print("Sign in as analyst@example.com with Analyst1234! (works on this computer only)")
     if not args.live:
         print("Fixed rules answer in place of a language model. --live uses a real one.")
 

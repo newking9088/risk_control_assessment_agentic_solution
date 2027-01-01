@@ -87,9 +87,11 @@ The platform is split into three repositories, so that a change to the applicati
 |---|---|---|
 | This repository | The pages, the backend, the sign-in service, the database schema, the demo, and the tests. A release publishes three container images | Add a feature or fix a fault |
 | [Infrastructure](https://github.com/newking9088/risk_control_assessment_agentic_solution_iac) | Terraform for the Azure services: network, Key Vault, PostgreSQL, Redis, storage, and others, for four environments | Add or resize a cloud service |
-| [GitOps](https://github.com/newking9088/risk_control_assessment_agentic_solution_gitops) | Helm charts, and the Argo CD settings of each environment: image, address, size, and the names of its secrets | Deploy or roll back a version |
+| [GitOps](https://github.com/newking9088/risk_control_assessment_agentic_solution_gitops) | A Helm chart, and one short file for each environment with its version, address, and size. Argo CD deploys what is merged there | Deploy or roll back a version |
 
-Only this repository is needed to run the demo. The other two hold placeholder settings, and their checks need no cloud account or cluster. Neither has deployed this version. Two parts are missing: the infrastructure does not create a Kubernetes cluster, and the GitOps values do not use the published image names yet ([issue](https://github.com/newking9088/risk_control_assessment_agentic_solution_gitops/issues/7)).
+Only this repository is needed to run the demo. To see the same application on Kubernetes, run the demo in the GitOps repository: it starts a small cluster in Docker, and Argo CD deploys the published images to it.
+
+Nothing runs in the cloud. The Azure settings are placeholders, and the infrastructure does not create the cluster that a real deployment needs.
 
 ## Limits
 
