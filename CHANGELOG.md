@@ -22,7 +22,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing
 - An assessment shows as in progress after step 1, and as completed after step 7. Before, the dashboard kept calling it not started
 - **Create New Assessment** works on every page. Viewers, who can't create one, no longer see it
 - The dialog for a new assessment stays open and says why if the server refuses it
-- Signing out clears the pages, so the next person does not see what the last one loaded
+- Signing out, or signing in after a session expires, clears the pages, so the next person does not see what the last one loaded
+- A step opens only after the one before it is saved. If the save fails, the page says why. Before, it could say that an assessment was complete when nothing was saved
 - The CSV file keeps a name with a quotation mark in one cell, and a spreadsheet no longer reads a name as a formula
 
 ## [0.1.1] - 2027-01-01

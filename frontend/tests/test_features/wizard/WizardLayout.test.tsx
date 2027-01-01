@@ -66,7 +66,20 @@ describe("WizardLayout: the saved status", () => {
         assessment_end_date: "2027-01-05",
       })
     );
-    expect(screen.getByText("✓ Assessment complete")).toBeInTheDocument();
+    expect(await screen.findByText("✓ Assessment complete")).toBeInTheDocument();
+  });
+
+  it("stays on the step and says why when the save fails, and can try again", async () => {
+    patch.mockRejectedValueOnce(new Error("Not allowed"));
+    open(6);
+    fireEvent.click(screen.getByText("Continue →"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not allowed");
+    expect(screen.queryByText("✓ Assessment complete")).toBeNull();
+
+    fireEvent.click(screen.getByText("Continue →"));
+    expect(await screen.findByText("✓ Assessment complete")).toBeInTheDocument();
+    expect(patch).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("does not change when a finished assessment is opened again", () => {

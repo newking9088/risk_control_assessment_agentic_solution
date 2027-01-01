@@ -1,4 +1,5 @@
 import { createRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { signIn } from "@/lib/auth";
 import { Route as RootRoute } from "./__root";
@@ -12,6 +13,7 @@ export const Route = createRoute({
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +25,8 @@ export function LoginPage() {
     setError(null);
     try {
       await signIn(email, password);
+      // An expired session leads here without a logout, so the last person's pages may still be loaded.
+      qc.clear();
       navigate({ to: "/assessments" });
     } catch (err) {
       setError((err as Error).message);

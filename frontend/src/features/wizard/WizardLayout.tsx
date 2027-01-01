@@ -88,30 +88,33 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
           ? { status: "complete", assessment_end_date: today() }
           : { status: "in_progress" }),
       }).then((r) => r.json()),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
+    onSuccess: (_, step) => {
+      qc.invalidateQueries({ queryKey: ["assessment", assessmentId] });
+      setReachedStep(step);
+      openStep(step, false);
+    },
   });
 
   const StepComponent = STEP_COMPONENTS[activeStep];
 
   const progressPct = Math.round(((reachedStep - 1) / (STEPS.length - 1)) * 100);
 
-  function handleContinue() {
-    if (activeStep < STEPS.length) {
-      const next = activeStep + 1;
-      if (next > reachedStep) {
-        advance.mutate(next);
-        setReachedStep(next);
-      }
-      setActiveStep(next);
-      setStepValid(false);
-    }
+  function openStep(step: number, valid: boolean) {
+    setActiveStep(step);
+    setStepValid(valid);
   }
 
-  function handleBack() {
-    if (activeStep > 1) {
-      setActiveStep((s) => s - 1);
-      setStepValid(true);
-    }
+  function handleContinue() {
+    const next = activeStep + 1;
+    // A new step opens only after it is saved, so the page never claims more than the server has.
+    if (next > reachedStep) advance.mutate(next);
+    else openStep(next, false);
+  }
+
+  function handleSelect(step: number) {
+    if (step < 1 || step > reachedStep || advance.isPending) return;
+    advance.reset();
+    openStep(step, true);
   }
 
   return (
@@ -160,12 +163,7 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
           activeStep={activeStep}
           reachedStep={reachedStep}
           progressPct={progressPct}
-          onSelectStep={(s) => {
-            if (s <= reachedStep) {
-              setActiveStep(s);
-              setStepValid(true);
-            }
-          }}
+          onSelectStep={handleSelect}
         />
         <div className={styles.main}>
           <div className={styles.content}>
@@ -178,12 +176,17 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
           </div>
           <footer className={styles.footer}>
             <button
-              onClick={handleBack}
-              disabled={activeStep === 1}
+              onClick={() => handleSelect(activeStep - 1)}
+              disabled={activeStep === 1 || advance.isPending}
               className={styles.backBtn}
             >
               ← Back
             </button>
+            {advance.isError && (
+              <p role="alert" className={styles.saveError}>
+                This step was not saved. {advance.error.message}
+              </p>
+            )}
             {activeStep < STEPS.length ? (
               <button
                 onClick={handleContinue}
