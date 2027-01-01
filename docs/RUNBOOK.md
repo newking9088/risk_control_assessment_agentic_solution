@@ -79,7 +79,7 @@ Session cookie missing or expired. Clear browser cookies and sign in again. Conf
 The signed-in user's role is below the minimum required for that endpoint. Check `docs/API.md` for required roles.
 
 ### RLS errors (`permission denied for table`)
-Run `make db-schema` to re-apply grants. The `adminuser` role must have `ALL ON ALL TABLES IN SCHEMA app`.
+Run `make db-schema`, which applies `017_tenant_isolation.sql` again. Application queries run as the role `rca_app`. The user in `DATABASE_URL` must be a member of it, and a new table must grant rights to it.
 
 ### LLM responses failing
 Verify `OPENAI_API_KEY` is set in `backend/.env`. The platform degrades gracefully — wizard CRUD still works without an API key.

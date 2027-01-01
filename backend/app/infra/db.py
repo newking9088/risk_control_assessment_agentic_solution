@@ -36,8 +36,14 @@ async def get_conn() -> AsyncGenerator[psycopg.AsyncConnection]:
 
 @asynccontextmanager
 async def get_tenant_cursor(tenant_id: str, row_factory: Any = None):
+    """A cursor that can reach only this tenant's rows.
+
+    The role matters: the default database user is a superuser, and PostgreSQL
+    skips row-level security for superusers. Both settings end with the transaction.
+    """
     async with get_conn() as conn:
         async with conn.cursor(row_factory=row_factory) as cur:
+            await cur.execute("SET LOCAL ROLE rca_app")
             await cur.execute(
                 "SELECT set_config('app.current_tenant_id', %s, true)",
                 (str(tenant_id),),

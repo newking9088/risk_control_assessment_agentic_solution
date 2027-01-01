@@ -30,7 +30,7 @@ Every backend request is authenticated by calling the auth service's session end
 
 ## Multi-tenancy
 
-All application tables carry `tenant_id`. The backend opens every query through `get_tenant_cursor()`, which sets `app.current_tenant_id` with `SET LOCAL`, and Postgres RLS policies filter rows by it. A bug in a route cannot leak another tenant's data because the database refuses to return it. Integration tests run against a real Postgres to prove the isolation. See [ADR 002](ADR/002-postgres-rls-with-app-current-tenant.md).
+All application tables carry `tenant_id`. The backend opens every query through `get_tenant_cursor()`, which switches to the role `rca_app`, sets `app.current_tenant_id` for the transaction, and Postgres RLS policies filter rows by it. A bug in a route cannot leak another tenant's data because the database refuses to return it. Integration tests run against a real Postgres to prove the isolation. See [ADR 002](ADR/002-postgres-rls-with-app-current-tenant.md).
 
 ![Multi-tenant request sequence](diagrams/svg/02f_multitenant_seq.svg)
 

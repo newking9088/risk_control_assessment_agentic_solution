@@ -21,7 +21,7 @@ Only the current `main` receives security patches.
 |---------|---------------|
 | Authentication | Session cookies (httpOnly, secure, sameSite=strict) via Better Auth |
 | Authorization | RBAC (`admin`, `delivery_lead`, `analyst`, `viewer`) enforced per router in FastAPI |
-| Data isolation | PostgreSQL Row-Level Security on all `app.*` tables |
+| Data isolation | PostgreSQL row-level security on all `app.*` tables. Application queries run as `rca_app`, a role it applies to |
 | Input validation | Pydantic models on all API inputs; magic-byte file validation |
 | XSS prevention | React output escaping; raw HTML rendering is not used (`dangerouslySetInnerHTML` is absent). DOMPurify is a dependency for any future rich-text feature |
 | SQL injection | Parameterized queries through psycopg3, with no string interpolation |

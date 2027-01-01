@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from app.config.constants import DEFAULT_TENANT_ID
@@ -61,7 +62,7 @@ async def upsert_settings(body: SettingsUpsert, request: Request):
               SET settings = EXCLUDED.settings,
                   updated_at = now()
             """,
-            (tenant_id, body.settings),
+            (tenant_id, Jsonb(body.settings)),
         )
     return {"ok": True}
 
@@ -96,6 +97,6 @@ async def reset_defaults(request: Request):
               SET settings = EXCLUDED.settings,
                   updated_at = now()
             """,
-            (tenant_id, DEFAULT_SETTINGS),
+            (tenant_id, Jsonb(DEFAULT_SETTINGS)),
         )
     return {"ok": True}

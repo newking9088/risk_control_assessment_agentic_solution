@@ -33,10 +33,10 @@ db-schema:  ## Apply all SQL migrations (001–017) in order via docker exec
 	  015_admin_user_seed.sql \
 	  016_force_rls.sql \
 	  016_inherent_rating_constraints.sql \
-	  017_rls_tester_role.sql; do \
+	  017_tenant_isolation.sql; do \
 	  echo "  → $$f"; \
-	  docker exec rca-db psql -U adminuser -d appdb -q \
-	    -f /docker-entrypoint-initdb.d/$$f; \
+	  docker exec rca-db psql -v ON_ERROR_STOP=1 -U adminuser -d appdb -q \
+	    -f /docker-entrypoint-initdb.d/$$f || exit 1; \
 	done
 	@echo "Done."
 
