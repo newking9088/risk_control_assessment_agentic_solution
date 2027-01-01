@@ -4,6 +4,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
 ### Changed
 - The npm packages are updated to versions with no known vulnerabilities
 
