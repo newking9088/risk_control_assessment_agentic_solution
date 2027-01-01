@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { LayoutDashboard, Settings, ShieldCheck, GitBranch, BookOpen, Building2, Plus, LogOut } from "lucide-react";
 import { api } from "@/lib/api";
@@ -9,6 +9,9 @@ import styles from "./TopNav.module.scss";
 
 const SETTINGS_ROLES = new Set(["delivery_lead", "admin"]);
 const ADMIN_ROLES    = new Set(["delivery_lead", "admin"]);
+
+/** The dashboard opens its dialog for a new assessment when the address ends in this. */
+export const NEW_ASSESSMENT = "new";
 
 interface Props {
   assessmentTitle?: string;
@@ -20,6 +23,7 @@ interface Props {
 
 export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettingsOpen, children }: Props) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -41,10 +45,13 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
     : "?";
 
   const canOpenSettings = session?.role ? SETTINGS_ROLES.has(session.role) : false;
+  const canCreate       = session?.role !== "viewer";
   const canViewAdmin    = session?.role ? ADMIN_ROLES.has(session.role)    : false;
 
   async function handleLogout() {
     await signOut();
+    // The next person to sign in must not see what this one loaded.
+    qc.clear();
     navigate({ to: "/login" });
   }
 
@@ -75,14 +82,16 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
           Assessment Dashboard
         </Link>
 
-        <button
-          className={`${styles.tab} ${styles.tabPrimary}`}
-          onClick={onCreateNew}
-          disabled={createPending}
-        >
-          <Plus size={15} strokeWidth={2} />
-          Create New Assessment
-        </button>
+        {canCreate && (
+          <button
+            className={`${styles.tab} ${styles.tabPrimary}`}
+            onClick={onCreateNew ?? (() => navigate({ to: "/assessments", hash: NEW_ASSESSMENT }))}
+            disabled={createPending}
+          >
+            <Plus size={15} strokeWidth={2} />
+            Create New Assessment
+          </button>
+        )}
 
         <Link to="/controls" className={styles.tab} activeProps={{ className: `${styles.tab} ${styles.tabActive}` }}>
           <ShieldCheck size={15} strokeWidth={1.75} />

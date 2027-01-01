@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { ClipboardList, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { api } from "@/lib/api";
 import { Route as RootRoute } from "./__root";
-import { TopNav } from "@/features/wizard/TopNav";
+import { NEW_ASSESSMENT, TopNav } from "@/features/wizard/TopNav";
 import { RatingBadge } from "@/components/RatingBadge";
 import { ChatWidget } from "@/features/chat/ChatWidget";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
@@ -79,7 +79,9 @@ export function AssessmentsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(
+    () => window.location.hash === `#${NEW_ASSESSMENT}`
+  );
   const [newTitle, setNewTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -91,6 +93,11 @@ export function AssessmentsPage() {
 
   // Collaborate modal (separate, triggered from Actions column)
   const [collaborateTarget, setCollaborateTarget] = useState<Assessment | null>(null);
+
+  useEffect(() => {
+    // Drop the marker, so that a reload does not open the dialog again.
+    if (window.location.hash === `#${NEW_ASSESSMENT}`) navigate({ to: "/assessments", replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     if (createOpen) setTimeout(() => inputRef.current?.focus(), 50);
@@ -147,14 +154,14 @@ export function AssessmentsPage() {
 
   function handleNew() {
     setNewTitle("");
+    create.reset();
     setCreateOpen(true);
   }
 
   function handleCreate() {
     const name = newTitle.trim();
-    if (!name) return;
+    if (!name || create.isPending) return;
     create.mutate(name);
-    setCreateOpen(false);
   }
 
   // Stats
@@ -553,6 +560,11 @@ export function AssessmentsPage() {
               onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleCreate(); if (e.key === "Escape") setCreateOpen(false); }}
             />
+            {create.isError && (
+              <p role="alert" className={styles.modalError}>
+                The assessment was not created. {create.error.message}
+              </p>
+            )}
             <div className={styles.modalSuggestLabel}>Suggested names</div>
             <div className={styles.modalSuggestions}>
               {SUGGESTED_NAMES.map((n) => (

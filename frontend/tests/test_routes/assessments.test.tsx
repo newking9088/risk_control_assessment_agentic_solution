@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 
 /* ── Mocks ─────────────────────────────────────────────── */
 vi.mock("@tanstack/react-router", () => ({
@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/routes/__root", () => ({ Route: {} }));
 
 vi.mock("@/features/wizard/TopNav", () => ({
+  NEW_ASSESSMENT: "new",
   TopNav: () => null,
 }));
 
@@ -164,5 +165,24 @@ describe("Assessments dashboard — stat icon CSS vars", () => {
       const style = (icon as HTMLElement).style.color;
       expect(style).toMatch(/^var\(--fra-stat-/);
     });
+  });
+});
+
+describe("Assessments dashboard: new assessment", () => {
+  beforeEach(() => { window.location.hash = "#new"; });
+  afterEach(() => { window.location.hash = ""; });
+
+  it("opens the dialog when another page asks for it", () => {
+    renderDashboard();
+    expect(screen.getByText("New Assessment Unit")).toBeInTheDocument();
+  });
+
+  it("keeps the dialog open and says why when the server refuses", async () => {
+    (api.post as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Not allowed"));
+    renderDashboard();
+    fireEvent.click(screen.getByText("Online Checkout"));
+    fireEvent.click(screen.getByText("Create Assessment"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Not allowed"));
+    expect(screen.getByText("New Assessment Unit")).toBeInTheDocument();
   });
 });

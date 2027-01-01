@@ -21,7 +21,8 @@ const mockNavigate = vi.fn();
 
 function wrap(ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  return qc;
 }
 
 describe("TopNav — brand", () => {
@@ -120,6 +121,15 @@ describe("TopNav — user dropdown", () => {
       expect(signOut).toHaveBeenCalledOnce();
     });
   });
+
+  it("forgets what was loaded when the person logs out", async () => {
+    const qc = wrap(<TopNav />);
+    qc.setQueryData(["assessments", "all"], ["private"]);
+    fireEvent.click(await screen.findByText("AN"));
+    fireEvent.click(screen.getByText("Logout"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith({ to: "/login" }));
+    expect(qc.getQueryData(["assessments", "all"])).toBeUndefined();
+  });
 });
 
 describe("TopNav — onCreateNew prop", () => {
@@ -129,6 +139,22 @@ describe("TopNav — onCreateNew prop", () => {
     wrap(<TopNav onCreateNew={onCreateNew} />);
     fireEvent.click(screen.getByText(/Create New Assessment/i));
     expect(onCreateNew).toHaveBeenCalledOnce();
+  });
+
+  it("opens the dialog on the dashboard from a page without its own", () => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    wrap(<TopNav />);
+    fireEvent.click(screen.getByText(/Create New Assessment/i));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/assessments", hash: "new" });
+  });
+
+  it("is hidden from viewers, who can't create one", async () => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "s1", userId: "u1", email: "viewer@example.com", role: "viewer", tenantId: "t1",
+    });
+    wrap(<TopNav />);
+    await screen.findByText("VI");
+    expect(screen.queryByText(/Create New Assessment/i)).toBeNull();
   });
 
   it("disables button when createPending is true", () => {
