@@ -21,6 +21,7 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing
 ### Fixed
 - An assessment shows as in progress after step 1, and as completed after step 7. Before, the dashboard kept calling it not started
 - **Create New Assessment** works on every page. Viewers, who can't create one, no longer see it
+- Only admins see **Administration**. A delivery lead saw an empty list of users and a button that the server refused
 - The dialog for a new assessment stays open and says why if the server refuses it
 - Signing out, or signing in after a session expires, clears the pages, so the next person does not see what the last one loaded
 - A step opens only after the one before it is saved. If the save fails, the page says why. Before, it could say that an assessment was complete when nothing was saved

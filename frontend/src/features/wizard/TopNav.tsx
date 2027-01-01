@@ -8,7 +8,6 @@ import { NotificationBell } from "@/features/notifications/NotificationBell";
 import styles from "./TopNav.module.scss";
 
 const SETTINGS_ROLES = new Set(["delivery_lead", "admin"]);
-const ADMIN_ROLES    = new Set(["delivery_lead", "admin"]);
 
 /** The dashboard opens its dialog for a new assessment when the address ends in this. */
 export const NEW_ASSESSMENT = "new";
@@ -46,7 +45,7 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
 
   const canOpenSettings = session?.role ? SETTINGS_ROLES.has(session.role) : false;
   const canCreate       = session?.role !== "viewer";
-  const canViewAdmin    = session?.role ? ADMIN_ROLES.has(session.role)    : false;
+  const canViewAdmin    = session?.role === "admin";
 
   async function handleLogout() {
     await signOut();

@@ -60,6 +60,17 @@ describe("TopNav — nav links", () => {
   });
 });
 
+describe("TopNav — administration", () => {
+  it.each([["admin", 1], ["delivery_lead", 0], ["viewer", 0]])("shows %s %i link", async (role, links) => {
+    (getSession as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "s1", userId: "u1", email: "person@example.com", role, tenantId: "t1",
+    });
+    wrap(<TopNav />);
+    await screen.findByText("PE");
+    expect(screen.queryAllByText("Administration")).toHaveLength(links);
+  });
+});
+
 describe("TopNav — user avatar", () => {
   it("shows initials from email", async () => {
     (getSession as ReturnType<typeof vi.fn>).mockResolvedValue({

@@ -20,9 +20,7 @@ export const Route = createRoute({
 
 type AdminTab = "users" | "roles" | "audit" | "approvals";
 
-const ADMIN_ROLES = new Set(["admin", "delivery_lead"]);
-
-function AdminPage() {
+export function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("users");
 
   const { data: session } = useQuery({
@@ -37,7 +35,7 @@ function AdminPage() {
       const res = await api.get("/api/v1/admin/users?limit=200");
       return res.json() as Promise<{ total: number; users: Array<{ status: string; role: string }> }>;
     },
-    enabled: session != null && ADMIN_ROLES.has(session.role ?? ""),
+    enabled: session?.role === "admin",
   });
 
   const users    = usersData?.users ?? [];
@@ -46,9 +44,7 @@ function AdminPage() {
   const inactive = users.filter((u) => u.status === "inactive").length;
   const admins   = users.filter((u) => u.role === "admin").length;
 
-  const canAccess = session ? ADMIN_ROLES.has(session.role ?? "") : true;
-
-  if (session && !canAccess) {
+  if (session && session.role !== "admin") {
     return (
       <div className={styles.page}>
         <TopNav />
