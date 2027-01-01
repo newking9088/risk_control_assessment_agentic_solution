@@ -4,6 +4,12 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing
 
 ## [Unreleased]
 
+### Changed
+- The npm packages are updated to versions with no known vulnerabilities
+
+### Removed
+- The unused `jspdf` and `html-to-image` packages
+
 ## [0.1.0] - 2027-01-01
 
 The first release.

@@ -36,4 +36,4 @@ A [weekly and per-change scan](.github/workflows/scan.yml) reports high and crit
 | SQL injection | Parameterized queries through psycopg3, with no string interpolation |
 | Request limits | One for each address (`RATE_LIMIT_DEFAULT`), and a lower one for each session on the steps that call the model (`RATE_LIMIT_LLM`) |
 | Security headers | HSTS, X-Frame-Options, X-Content-Type-Options via middleware (no CSP yet) |
-| Dependency and code scanning | Dependabot (pip, npm, docker, actions); CodeQL, Trivy, and gitleaks in CI |
+| Dependency and code scanning | Dependabot (pip, npm, docker, actions); GitHub's default CodeQL setup; Trivy and gitleaks in CI |

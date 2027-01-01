@@ -17,8 +17,6 @@
     "@tanstack/react-router": "^1.93",
     "better-auth": "^1.2",
     "clsx": "^2.1",
-    "html-to-image": "^1.11",
-    "jspdf": "^2.5",
     "lucide-react": "^0.468",
     "react": "^18.3",
     "react-dom": "^18.3",
@@ -37,10 +35,10 @@
     "@vitejs/plugin-react": "^4.3",
     "eslint": "^9",
     "eslint-plugin-react-hooks": "^5",
-    "jsdom": "^25",
+    "jsdom": "^29",
     "sass-embedded": "^1.81",
     "typescript": "^5.7",
     "vite": "^6.0",
-    "vitest": "^2.1"
+    "vitest": "^4.1"
   }
 }
