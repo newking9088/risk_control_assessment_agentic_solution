@@ -31,6 +31,7 @@ from app.routes import (
     notifications,
     preparation,
     questionnaire,
+    report,
     risks,
     taxonomy_management,
 )
@@ -85,6 +86,7 @@ lead_dep = Depends(require_minimum_role("delivery_lead"))
 admin_dep = Depends(require_minimum_role("admin"))
 
 app.include_router(assessments.router, prefix="/api", dependencies=[viewer_dep])
+app.include_router(report.router, prefix="/api", dependencies=[viewer_dep])
 app.include_router(documents.router, prefix="/api", dependencies=[analyst_dep])
 app.include_router(risks.router, prefix="/api", dependencies=[analyst_dep])
 app.include_router(controls.router, prefix="/api", dependencies=[analyst_dep])

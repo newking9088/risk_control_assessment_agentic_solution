@@ -1,221 +1,172 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
-} from "recharts";
-import { AlertTriangle, ShieldCheck, TrendingDown, ClipboardList, Link2, ShieldOff } from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingDown, ClipboardList, Link2, ShieldOff, FileDown } from "lucide-react";
 import clsx from "clsx";
 import { api } from "@/lib/api";
-import { riskLabel } from "@/lib/riskLabel";
-import { inherentRating, overallImpact, residualRating, weakest, type ControlRating } from "@/lib/ratings";
 import type { StepProps } from "../WizardLayout";
+import { Donut, colorOf, type Part } from "./SummaryCharts";
 import styles from "./Step.module.scss";
 
 // ── Types ─────────────────────────────────────────────────────
-interface Risk {
+// The backend makes the summary, and the PDF report shows the same one.
+interface Row {
   id: string;
   name: string;
+  l1: string;
   category: string;
-  source: "EXT" | "INT";
-  applicable: boolean | null;
-  taxonomy_risk_id: string | null;
-  likelihood_score: number | null;
-  financial_impact: number | null;
-  regulatory_impact: number | null;
-  legal_impact: number | null;
-  customer_impact: number | null;
-  reputational_impact: number | null;
+  likelihood: string | null;
+  impact: string | null;
+  inherent: string | null;
+  control: string | null;
+  residual: string | null;
 }
 
-interface Control {
-  id: string;
-  risk_id: string;
-  name: string;
-  type: string | null;
-  overall_effectiveness: string | null;
+interface RatingCard {
+  rating: string | null;
+  headline: string;
+  rule: string;
+  drivers_label: string;
+  drivers: { title: string; detail: string }[];
+  spread: Part[];
 }
 
-const SCORE_LABELS: Record<number, string> = {
-  1: "Low", 2: "Medium", 3: "High", 4: "Very High",
+interface Summary {
+  inherent: RatingCard;
+  control: RatingCard;
+  residual: RatingCard;
+  control_types: Part[];
+  counts: { risks: number; controls: number; high_inherent: number; weak_control_risks: number };
+  rows: Row[];
+}
+
+const LEVEL_CLASS: Record<string, string> = {
+  Low: styles.irScore1, Medium: styles.irScore2, High: styles.irScore3, "Very High": styles.irScore4,
 };
 
-function sourceToL1(source: "EXT" | "INT"): string {
-  return source === "EXT" ? "External Fraud" : "Internal/Insider Fraud/Risk";
-}
-
-// ── Badge helpers ─────────────────────────────────────────────
-function scoreBadgeClass(score: number | null): string {
-  const map: Record<number, string> = {
-    1: styles.irScore1, 2: styles.irScore2, 3: styles.irScore3, 4: styles.irScore4,
-  };
-  return score !== null ? (map[score] ?? styles.irScoreNull) : styles.irScoreNull;
-}
-
-function ctrlEffBadgeClass(label: string | null): string {
-  if (!label) return styles.rrEffNull;
-  if (label === "Effective")            return styles.rrEffEffective;
-  if (label === "Moderately Effective") return styles.rrEffPartial;
-  return styles.rrEffIneffective;
-}
-
-// ── Narratives ────────────────────────────────────────────────
-function inherentNarrative(worst: number | null, highCount: number, total: number): string {
-  if (worst === null)
-    return "Insufficient data to compute inherent risk. Complete Step 4 to score all applicable risks.";
-  const label = SCORE_LABELS[worst];
-  return `The overall inherent risk for this assessment is rated ${label}. Out of ${total} applicable risk${total !== 1 ? "s" : ""}, ${highCount} ${highCount !== 1 ? "are" : "is"} rated High or Very High before any controls are applied.`;
-}
-
-function ctrlNarrative(label: string | null, count: number): string {
-  if (!label) return "No controls have been evaluated yet. Map controls in Step 5 to assess effectiveness.";
-  const suffix =
-    label === "Effective"            ? "Controls are operating as designed." :
-    label === "Moderately Effective" ? "Some gaps in control coverage remain." :
-    "Controls are not providing effective risk mitigation.";
-  return `${count} control${count !== 1 ? "s" : ""} ${count !== 1 ? "have" : "has"} been evaluated with aggregate effectiveness rated ${label}. ${suffix}`;
-}
-
-function residualNarrative(score: number | null, inherent: number | null): string {
-  if (score === null)
-    return "Residual risk has not been fully rated. Ensure Step 4 scoring and Step 5 control mapping are complete.";
-  const label = SCORE_LABELS[score];
-  const reduction = (inherent !== null && inherent > score)
-    ? ` Risk exposure has been reduced by ${inherent - score} level${inherent - score !== 1 ? "s" : ""} through applied controls.`
-    : "";
-  return `After accounting for controls, the overall residual risk is rated ${label}.${reduction} Further risk treatment may be required for residual risks rated High or Very High.`;
-}
-
-// ── Chart colours ─────────────────────────────────────────────
-const SCORE_COLORS: Record<number, string> = {
-  1: "#22c55e", 2: "#f59e0b", 3: "#f97316", 4: "#ef4444",
+const CONTROL_CLASS: Record<string, string> = {
+  Effective: styles.rrEffEffective,
+  "Moderately Effective": styles.rrEffPartial,
+  Ineffective: styles.rrEffIneffective,
 };
-const TYPE_PALETTE = ["#2563eb", "#7c3aed", "#059669", "#ea580c", "#0891b2", "#94a3b8"];
+
+const levelClass = (rating: string | null) => LEVEL_CLASS[rating ?? ""] ?? styles.irScoreNull;
+const controlClass = (rating: string | null) => CONTROL_CLASS[rating ?? ""] ?? styles.rrEffNull;
+
+// ── Why a rating is what it is ────────────────────────────────
+const SHOWN = 3;
+
+function Reasoning({ card }: { card: RatingCard }) {
+  const total = card.spread.reduce((sum, part) => sum + part.value, 0);
+  const more = card.drivers.slice(SHOWN);
+  const driver = (d: RatingCard["drivers"][number]) => (
+    <li key={d.title}>
+      <strong>{d.title}</strong>
+      <span>{d.detail}</span>
+    </li>
+  );
+  return (
+    <div className={styles.smWhy}>
+      <p className={styles.smWhyHeadline}>{card.headline}</p>
+      {total > 0 && (
+        <>
+          <div className={styles.smWhyBar} aria-hidden="true">
+            {card.spread.map((part) => (
+              <span key={part.name} style={{ flex: part.value, background: colorOf(part.name) }} />
+            ))}
+          </div>
+          <ul className={styles.smWhyKey}>
+            {card.spread.map((part) => (
+              <li key={part.name}>
+                <i style={{ background: colorOf(part.name) }} />
+                {part.value} {part.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {card.drivers.length > 0 && (
+        <>
+          <h4 className={styles.smWhyLabel}>{card.drivers_label}</h4>
+          <ul className={styles.smWhyDrivers}>{card.drivers.slice(0, SHOWN).map(driver)}</ul>
+          {more.length > 0 && (
+            <details className={styles.smWhyMore}>
+              <summary>{more.length} more</summary>
+              <ul className={styles.smWhyDrivers}>{more.map(driver)}</ul>
+            </details>
+          )}
+        </>
+      )}
+      <p className={styles.smWhyRule}>Rule: {card.rule}</p>
+    </div>
+  );
+}
 
 // ── CSV export ────────────────────────────────────────────────
-function exportCSV(risks: Risk[], ctrlEffMap: Record<string, ControlRating | null>) {
-  const headers = ["L1 Risk", "L2 (Category)", "L3 (Name)", "Likelihood Score", "Overall Impact", "Inherent Rating", "Control Effectiveness", "Residual Rating"];
-  const rows = risks.map(r => {
-    const impact   = overallImpact(r);
-    const inherent = inherentRating(r.likelihood_score, overallImpact(r));
-    const ctrlEff  = ctrlEffMap[r.id] ?? null;
-    const residual = residualRating(inherent, ctrlEff);
-    return [
-      sourceToL1(r.source), r.category,
-      riskLabel(r),
-      r.likelihood_score ?? "—",
-      impact   !== null ? SCORE_LABELS[impact]   : "—",
-      inherent !== null ? SCORE_LABELS[inherent] : "—",
-      ctrlEff ?? "Not Assessed",
-      residual !== null ? SCORE_LABELS[residual] : "—",
-    ];
-  });
-  const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
+/** One cell. A spreadsheet runs text that starts with =, +, -, or @ as a formula. */
+function csvCell(value: string | null): string {
+  const text = value ?? "—";
+  const inert = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${inert.replace(/"/g, '""')}"`;
+}
+
+function exportCSV(rows: Row[]) {
+  const headers = ["L1 Risk", "L2 (Category)", "L3 (Name)", "Likelihood", "Overall Impact", "Inherent Rating", "Control Effectiveness", "Residual Rating"];
+  const lines = rows.map((r) => [
+    r.l1, r.category, r.name, r.likelihood, r.impact, r.inherent, r.control ?? "Not Assessed", r.residual,
+  ]);
+  const csv = [headers, ...lines].map((line) => line.map(csvCell).join(",")).join("\n");
   const a = document.createElement("a");
   a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
   a.download = "assessment_risk_register.csv";
   a.click();
 }
 
+const CARDS = [
+  { key: "inherent", title: "Inherent Risk", Icon: AlertTriangle, icon: styles.smRatingIconInherent, badge: levelClass, missing: "Not Rated" },
+  { key: "control", title: "Control Effectiveness", Icon: ShieldCheck, icon: styles.smRatingIconCtrl, badge: controlClass, missing: "Not Assessed" },
+  { key: "residual", title: "Residual Risk", Icon: TrendingDown, icon: styles.smRatingIconResidual, badge: levelClass, missing: "Not Rated" },
+] as const;
+
 // ── Component ─────────────────────────────────────────────────
 export function StepSummary({ assessmentId, onValidChange }: StepProps) {
-  const { data: allRisks = [] } = useQuery<Risk[]>({
-    queryKey: ["risks", assessmentId],
-    queryFn: () => api.get(`/api/v1/assessments/${assessmentId}/risks`).then(r => r.json()),
-  });
-  const { data: controls = [] } = useQuery<Control[]>({
-    queryKey: ["controls", assessmentId],
-    queryFn: () => api.get(`/api/v1/assessments/${assessmentId}/controls`).then(r => r.json()),
+  const path = `/api/v1/assessments/${assessmentId}`;
+  const { data: summary, error } = useQuery<Summary>({
+    queryKey: ["summary", assessmentId],
+    queryFn: () => api.get(`${path}/summary`).then((r) => r.json()),
+    refetchOnMount: "always", // an earlier step may have changed a rating
   });
 
   useEffect(() => { onValidChange(true); }, [onValidChange]);
 
   const ratingsSaved = useRef(false);
   const patchAssessment = useMutation({
-    mutationFn: (body: Record<string, string>) =>
-      api.patch(`/api/v1/assessments/${assessmentId}`, body).then(r => r.json()),
+    mutationFn: (body: Record<string, string>) => api.patch(path, body).then((r) => r.json()),
   });
-
-  const risks = allRisks.filter(r => r.applicable === true);
-
-  // ── Per-risk maps ─────────────────────────────────────────
-  const ctrlEffMap: Record<string, ControlRating | null> = {};
-  risks.forEach(r => {
-    ctrlEffMap[r.id] = weakest(controls.filter(c => c.risk_id === r.id).map(c => c.overall_effectiveness));
-  });
-
-  const inherentScores = risks
-    .map(r => inherentRating(r.likelihood_score, overallImpact(r)))
-    .filter((s): s is number => s !== null);
-  const residualScores = risks
-    .map(r => residualRating(inherentRating(r.likelihood_score, overallImpact(r)), ctrlEffMap[r.id] ?? null))
-    .filter((s): s is number => s !== null);
-
-  const worstInherent  = inherentScores.length  > 0 ? Math.max(...inherentScores)  : null;
-  const worstResidual  = residualScores.length  > 0 ? Math.max(...residualScores)  : null;
-  const overallCtrlEff = weakest(controls.map(c => c.overall_effectiveness));
-
-  // ── KPI counters ──────────────────────────────────────────
-  const highVeryHighInherent = inherentScores.filter(s => s >= 3).length;
-  const notEffectiveRisks    = risks.filter(r => {
-    const eff = ctrlEffMap[r.id];
-    return eff === "Ineffective" || eff === "Moderately Effective";
-  }).length;
 
   // Auto-save computed ratings back to the assessment record so the
   // dashboard shows up-to-date ratings without manual entry.
   useEffect(() => {
-    if (ratingsSaved.current) return;
-    if (worstInherent === null || worstResidual === null) return;
+    if (ratingsSaved.current || !summary?.inherent.rating || !summary.residual.rating) return;
     ratingsSaved.current = true;
     patchAssessment.mutate({
-      inherent_risk_rating:          SCORE_LABELS[worstInherent],
-      controls_effectiveness_rating: overallCtrlEff ?? "Not Assessed",
-      residual_risk_rating:          SCORE_LABELS[worstResidual],
+      inherent_risk_rating:          summary.inherent.rating,
+      controls_effectiveness_rating: summary.control.rating ?? "Not Assessed",
+      residual_risk_rating:          summary.residual.rating,
     });
-  }, [worstInherent, worstResidual, overallCtrlEff]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Chart data ────────────────────────────────────────────
-  const inherentDistrib = ([1, 2, 3, 4] as const).map(s => ({
-    name: SCORE_LABELS[s],
-    value: inherentScores.filter(v => v === s).length,
-    color: SCORE_COLORS[s],
-  })).filter(d => d.value > 0);
-
-  const residualBase = ([1, 2, 3, 4] as const).map(s => ({
-    name: SCORE_LABELS[s],
-    value: residualScores.filter(v => v === s).length,
-    color: SCORE_COLORS[s],
-  })).filter(d => d.value > 0);
-  const notRated = risks.length - residualScores.length;
-  const residualDistrib = notRated > 0
-    ? [...residualBase, { name: "Not Rated", value: notRated, color: "#94a3b8" }]
-    : residualBase;
-
-  const typeMap = controls.reduce<Record<string, number>>((acc, c) => {
-    const t = c.type ?? "Other";
-    acc[t] = (acc[t] ?? 0) + 1;
-    return acc;
-  }, {});
-  const ctrlTypeDistrib = Object.entries(typeMap).map(([name, value], i) => ({
-    name, value, color: TYPE_PALETTE[i % TYPE_PALETTE.length],
-  }));
-
-  const RADIAN = Math.PI / 180;
-  const renderLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: {
-    cx: number; cy: number; midAngle: number;
-    innerRadius: number; outerRadius: number; percent: number;
-  }) => {
-    if (percent < 0.08) return null;
-    const r = innerRadius + (outerRadius - innerRadius) * 0.6;
-    const x = cx + r * Math.cos(-midAngle * RADIAN);
-    const y = cy + r * Math.sin(-midAngle * RADIAN);
+  if (!summary) {
     return (
-      <text x={x} y={y} fill="#fff" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
-        {`${(percent * 100).toFixed(0)}%`}
-      </text>
+      <div className={styles.step}>
+        <h2 className={styles.stepTitle}>Step 7: Assessment Summary</h2>
+        <p className={styles.emptyState} role={error ? "alert" : "status"}>
+          {error ? `The summary did not load: ${error.message}` : "Loading the summary…"}
+        </p>
+      </div>
     );
-  };
+  }
 
+  const { counts, rows } = summary;
   return (
     <div className={styles.step}>
       {/* ── Header ── */}
@@ -226,72 +177,32 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
             <p className={styles.stepDesc}>Review and finalize the assessment report.</p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
-            <button type="button" className={styles.smExportBtn}
-              onClick={() => exportCSV(risks, ctrlEffMap)}>
+            <button type="button" className={styles.smExportBtn} onClick={() => exportCSV(rows)}>
               ⬇ Export CSV
             </button>
-            <button type="button" className={styles.smPdfBtn} onClick={() => window.print()}>
-              Print or save as PDF
-            </button>
+            <a className={styles.smPdfBtn} href={`${path}/report.pdf`} download>
+              <FileDown size={14} aria-hidden="true" /> Download PDF report
+            </a>
           </div>
         </div>
       </div>
 
       {/* ── Top 3 Rating Cards ── */}
       <div className={styles.smRatingCards}>
-        <div className={styles.smRatingCard}>
-          <div className={styles.smRatingCardTop}>
-            <span className={clsx(styles.smRatingCardIconWrap, styles.smRatingIconInherent)}>
-              <AlertTriangle size={13} />
+        {CARDS.map(({ key, title, Icon, icon, badge, missing }) => (
+          <section key={key} className={styles.smRatingCard} aria-label={title}>
+            <div className={styles.smRatingCardTop}>
+              <span className={clsx(styles.smRatingCardIconWrap, icon)}>
+                <Icon size={13} />
+              </span>
+              <span className={styles.smRatingCardTypeLabel}>{title}</span>
+            </div>
+            <span className={clsx(styles.smRatingBadge, badge(summary[key].rating))}>
+              {summary[key].rating ?? missing}
             </span>
-            <span className={styles.smRatingCardTypeLabel}>Inherent Risk</span>
-          </div>
-          <span className={clsx(styles.smRatingBadge, scoreBadgeClass(worstInherent))}>
-            {worstInherent !== null ? SCORE_LABELS[worstInherent] : "Not Rated"}
-          </span>
-          <div className={styles.smRatingRationale}>
-            <span className={styles.smRatingRationaleHead}>Rationale:</span>
-            <p className={styles.smRatingRationaleText}>
-              {inherentNarrative(worstInherent, highVeryHighInherent, risks.length)}
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.smRatingCard}>
-          <div className={styles.smRatingCardTop}>
-            <span className={clsx(styles.smRatingCardIconWrap, styles.smRatingIconCtrl)}>
-              <ShieldCheck size={13} />
-            </span>
-            <span className={styles.smRatingCardTypeLabel}>Control Effectiveness</span>
-          </div>
-          <span className={clsx(styles.smRatingBadge, ctrlEffBadgeClass(overallCtrlEff))}>
-            {overallCtrlEff ?? "Not Assessed"}
-          </span>
-          <div className={styles.smRatingRationale}>
-            <span className={styles.smRatingRationaleHead}>Rationale:</span>
-            <p className={styles.smRatingRationaleText}>
-              {ctrlNarrative(overallCtrlEff, controls.length)}
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.smRatingCard}>
-          <div className={styles.smRatingCardTop}>
-            <span className={clsx(styles.smRatingCardIconWrap, styles.smRatingIconResidual)}>
-              <TrendingDown size={13} />
-            </span>
-            <span className={styles.smRatingCardTypeLabel}>Residual Risk</span>
-          </div>
-          <span className={clsx(styles.smRatingBadge, scoreBadgeClass(worstResidual))}>
-            {worstResidual !== null ? SCORE_LABELS[worstResidual] : "Not Rated"}
-          </span>
-          <div className={styles.smRatingRationale}>
-            <span className={styles.smRatingRationaleHead}>Rationale:</span>
-            <p className={styles.smRatingRationaleText}>
-              {residualNarrative(worstResidual, worstInherent)}
-            </p>
-          </div>
-        </div>
+            <Reasoning card={summary[key]} />
+          </section>
+        ))}
       </div>
 
       {/* ── Assessment Results ── */}
@@ -300,81 +211,35 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
         <div className={styles.smResultsGrid}>
           <div className={styles.smResultTile}>
             <ClipboardList size={26} className={styles.smResultIcon} />
-            <div className={styles.smResultCount}>{risks.length}</div>
+            <div className={styles.smResultCount}>{counts.risks}</div>
             <div className={styles.smResultLabel}>Risks Evaluated</div>
           </div>
           <div className={styles.smResultTile}>
             <Link2 size={26} className={styles.smResultIcon} />
-            <div className={styles.smResultCount}>{controls.length}</div>
+            <div className={styles.smResultCount}>{counts.controls}</div>
             <div className={styles.smResultLabel}>Controls Mapped</div>
           </div>
-          <div className={clsx(styles.smResultTile, highVeryHighInherent > 0 && styles.smResultTileDanger)}>
-            <AlertTriangle size={26} className={clsx(styles.smResultIcon, highVeryHighInherent > 0 && styles.smResultIconDanger)} />
-            <div className={styles.smResultCount}>{highVeryHighInherent}</div>
+          <div className={clsx(styles.smResultTile, counts.high_inherent > 0 && styles.smResultTileDanger)}>
+            <AlertTriangle size={26} className={clsx(styles.smResultIcon, counts.high_inherent > 0 && styles.smResultIconDanger)} />
+            <div className={styles.smResultCount}>{counts.high_inherent}</div>
             <div className={styles.smResultLabel}>High / Very High Inherent</div>
           </div>
-          <div className={clsx(styles.smResultTile, notEffectiveRisks > 0 && styles.smResultTileDanger)}>
-            <ShieldOff size={26} className={clsx(styles.smResultIcon, notEffectiveRisks > 0 && styles.smResultIconDanger)} />
-            <div className={styles.smResultCount}>{notEffectiveRisks}</div>
+          <div className={clsx(styles.smResultTile, counts.weak_control_risks > 0 && styles.smResultTileDanger)}>
+            <ShieldOff size={26} className={clsx(styles.smResultIcon, counts.weak_control_risks > 0 && styles.smResultIconDanger)} />
+            <div className={styles.smResultCount}>{counts.weak_control_risks}</div>
             <div className={styles.smResultLabel}>Risks w/ Not Effective Controls</div>
           </div>
         </div>
       </div>
 
       {/* ── Visual Analytics ── */}
-      {risks.length > 0 && (
+      {rows.length > 0 && (
         <div className={styles.smAnalyticsSection}>
           <h3 className={styles.smSectionTitle}>Visual Analytics</h3>
           <div className={styles.smChartsGrid}>
-            <div className={styles.smChartPanel}>
-              <div className={styles.smChartTitle}>Inherent Risk Distribution</div>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={inherentDistrib.length > 0 ? inherentDistrib : [{ name: "Not Rated", value: 1, color: "#e2e8f0" }]}
-                    cx="50%" cy="50%" innerRadius={55} outerRadius={85}
-                    dataKey="value" labelLine={false} label={renderLabel}>
-                    {(inherentDistrib.length > 0 ? inherentDistrib : [{ name: "Not Rated", value: 1, color: "#e2e8f0" }])
-                      .map((d, i) => <Cell key={i} fill={d.color} />)}
-                  </Pie>
-                  <Tooltip formatter={(v, n) => [v, n]} contentStyle={{ fontSize: "0.78rem", borderRadius: "6px" }} />
-                  <Legend iconSize={10} wrapperStyle={{ fontSize: "0.72rem" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className={styles.smChartPanel}>
-              <div className={styles.smChartTitle}>Controls by Type Distribution</div>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={ctrlTypeDistrib.length > 0 ? ctrlTypeDistrib : [{ name: "No Controls", value: 1, color: "#e2e8f0" }]}
-                    cx="50%" cy="50%" innerRadius={55} outerRadius={85}
-                    dataKey="value" labelLine={false} label={renderLabel}>
-                    {(ctrlTypeDistrib.length > 0 ? ctrlTypeDistrib : [{ name: "No Controls", value: 1, color: "#e2e8f0" }])
-                      .map((d, i) => <Cell key={i} fill={d.color} />)}
-                  </Pie>
-                  <Tooltip contentStyle={{ fontSize: "0.78rem", borderRadius: "6px" }} />
-                  <Legend iconSize={10} wrapperStyle={{ fontSize: "0.72rem" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className={styles.smChartPanel}>
-              <div className={styles.smChartTitle}>Residual Risk Distribution</div>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={residualDistrib.length > 0 ? residualDistrib : [{ name: "Not Rated", value: risks.length || 1, color: "#94a3b8" }]}
-                    cx="50%" cy="50%" innerRadius={55} outerRadius={85}
-                    dataKey="value" labelLine={false} label={renderLabel}>
-                    {(residualDistrib.length > 0 ? residualDistrib : [{ name: "Not Rated", value: risks.length || 1, color: "#94a3b8" }])
-                      .map((d, i) => <Cell key={i} fill={d.color} />)}
-                  </Pie>
-                  <Tooltip contentStyle={{ fontSize: "0.78rem", borderRadius: "6px" }} />
-                  <Legend iconSize={10} wrapperStyle={{ fontSize: "0.72rem" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <Donut title="Inherent risk" unit="risks" parts={summary.inherent.spread} />
+            <Donut title="Controls by type" unit="controls" parts={summary.control_types} />
+            <Donut title="Residual risk" unit="risks" parts={summary.residual.spread} />
           </div>
         </div>
       )}
@@ -382,7 +247,7 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
       {/* ── Detailed Risk Ratings ── */}
       <div className={styles.smDetailSection}>
         <h3 className={styles.smSectionTitle}>Detailed Risk Ratings</h3>
-        {risks.length === 0 ? (
+        {rows.length === 0 ? (
           <p className={styles.emptyState}>No applicable risks found. Go back to Step 3.</p>
         ) : (
           <div className={styles.rrTableWrap}>
@@ -398,34 +263,22 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
                 </tr>
               </thead>
               <tbody>
-                {risks.map(r => {
-                  const inherent = inherentRating(r.likelihood_score, overallImpact(r));
-                  const ctrlEff  = ctrlEffMap[r.id] ?? null;
-                  const residual = residualRating(inherent, ctrlEff);
-                  const l3Label  = riskLabel(r);
-                  return (
-                    <tr key={r.id} className={styles.rrFlatRow}>
-                      <td className={styles.rrCellL1}>{sourceToL1(r.source)}</td>
-                      <td className={styles.rrCellL2}>{r.category}</td>
-                      <td className={styles.rrCellL3}>{l3Label}</td>
-                      <td className={styles.rrCellRating}>
-                        <span className={clsx(styles.rrPill, scoreBadgeClass(inherent))}>
-                          {inherent !== null ? SCORE_LABELS[inherent] : "—"}
-                        </span>
-                      </td>
-                      <td className={styles.rrCellRating}>
-                        <span className={clsx(styles.rrPill, ctrlEffBadgeClass(ctrlEff))}>
-                          {ctrlEff ?? "Not Assessed"}
-                        </span>
-                      </td>
-                      <td className={styles.rrCellRating}>
-                        <span className={clsx(styles.rrPill, scoreBadgeClass(residual))}>
-                          {residual !== null ? SCORE_LABELS[residual] : "—"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {rows.map((r) => (
+                  <tr key={r.id} className={styles.rrFlatRow}>
+                    <td className={styles.rrCellL1}>{r.l1}</td>
+                    <td className={styles.rrCellL2}>{r.category}</td>
+                    <td className={styles.rrCellL3}>{r.name}</td>
+                    <td className={styles.rrCellRating}>
+                      <span className={clsx(styles.rrPill, levelClass(r.inherent))}>{r.inherent ?? "—"}</span>
+                    </td>
+                    <td className={styles.rrCellRating}>
+                      <span className={clsx(styles.rrPill, controlClass(r.control))}>{r.control ?? "Not Assessed"}</span>
+                    </td>
+                    <td className={styles.rrCellRating}>
+                      <span className={clsx(styles.rrPill, levelClass(r.residual))}>{r.residual ?? "—"}</span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

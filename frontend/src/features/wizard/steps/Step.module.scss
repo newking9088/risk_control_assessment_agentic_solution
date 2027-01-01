@@ -2885,6 +2885,10 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
   &:hover { background: #f8fafc; }
 }
 
@@ -3012,21 +3016,17 @@
   grid-template-columns: 1fr 1fr 1fr;
   gap: 1rem;
   margin-top: 0.75rem;
+
+  figcaption {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
 }
 
-.smChartPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.smChartTitle {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 
 /* Residual Risk Matrix */
 .smMatrixWrapper {
@@ -3902,25 +3902,85 @@
   width: fit-content;
 }
 
-.smRatingRationale {
+.smWhy {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.55rem;
+  flex: 1;
+
+  ul { list-style: none; margin: 0; padding: 0; }
 }
 
-.smRatingRationaleHead {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #334155;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.smRatingRationaleText {
-  font-size: 0.78rem;
-  color: #475569;
-  line-height: 1.55;
+.smWhyHeadline {
   margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.smWhyBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+ul.smWhyKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.72rem;
+  color: #475569;
+
+  i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 0.3rem;
+    border-radius: 2px;
+  }
+}
+
+.smWhyLabel {
+  margin: 0.25rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+ul.smWhyDrivers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    padding-left: 0.6rem;
+    border-left: 3px solid #cbd5e1;
+  }
+
+  strong { font-size: 0.76rem; line-height: 1.35; color: #1e293b; }
+  span   { font-size: 0.73rem; line-height: 1.45; color: #64748b; }
+}
+
+.smWhyMore {
+  font-size: 0.73rem;
+  color: #2563eb;
+
+  summary { cursor: pointer; margin-bottom: 0.4rem; }
+}
+
+.smWhyRule {
+  margin: auto 0 0;
+  font-size: 0.7rem;
+  color: #94a3b8;
 }
 
 // Assessment Results tiles

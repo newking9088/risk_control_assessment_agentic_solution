@@ -19,6 +19,8 @@ Roles, from least to most: `viewer`, `analyst`, `delivery_lead`, `admin`. Each i
 | GET | `/assessments/{id}/documents` | viewer | List documents |
 | GET | `/assessments/{id}/documents/{doc_id}/file` | viewer | Download a document |
 | DELETE | `/assessments/{id}/documents/{doc_id}` | analyst | Delete a document and its text |
+| GET | `/assessments/{id}/summary` | viewer | Step 7: overall ratings, what decides them, and each risk with its controls |
+| GET | `/assessments/{id}/report.pdf` | viewer | Step 7: the summary as a PDF report |
 
 ## Steps that use the model
 

@@ -349,3 +349,27 @@ async def run_qa_engine(assessment_id: str, tenant_id: str) -> dict:
 
     await save_qa_profile(assessment_id, tenant_id, qa_profile)
     return qa_profile
+
+
+async def question_overview(assessment: dict, tenant_id: str) -> dict:
+    """The answers as the analyst left them, and those that are still assumed."""
+    profile = await get_qa_profile(str(assessment["id"]), tenant_id) or {}
+    responses = [
+        *(profile.get("mandatory_responses") or []),
+        *(profile.get("situational_responses") or []),
+    ]
+    saved = ((assessment.get("questionnaire") or {}).get("qa") or {}).get("answers")
+    answers = saved or {r["question_id"]: r["answer"] for r in responses}
+    texts = {q["id"]: q["text"] for group in _load_questions().values() for q in group}
+    to_check = [
+        (texts.get(r["question_id"], r["question_id"]), answers.get(r["question_id"], r["answer"]))
+        for r in responses
+        if r.get("assumed") and not r.get("user_corrected")
+    ]
+    values = list(answers.values())
+    return {
+        "total": len(values),
+        "yes": values.count("yes"),
+        "no": values.count("no"),
+        "to_check": to_check,
+    }

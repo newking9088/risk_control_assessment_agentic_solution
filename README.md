@@ -6,6 +6,8 @@
 
 Turn a description of a business process into a rated list of its fraud risks. A language model reads the document and drafts each answer, code computes every rating, and an analyst reviews each step.
 
+The finished assessment downloads as a [PDF report](docs/reports/online-checkout-and-refunds.pdf).
+
 ![The summary of a finished assessment: overall ratings, counts, and charts of the risks before and after controls.](docs/images/step-7.png)
 
 ## Run it
@@ -52,7 +54,7 @@ It works for any industry. The risks, controls, and questions are data files, wi
 
 ![Seven steps. The model reads and labels in steps 1 to 5, code computes every rating, and an analyst reviews every step.](docs/diagrams/assessment-steps.svg)
 
-The [user guide](docs/USER_GUIDE.md) shows each step.
+The [user guide](docs/USER_GUIDE.md) shows each step, and the [demo script](docs/DEMO.md) walks an audience through them.
 
 ## How the AI is used
 

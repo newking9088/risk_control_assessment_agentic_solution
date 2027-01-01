@@ -6,7 +6,7 @@
 
     uv run demo/pages.py                     check the pages
     uv run demo/pages.py --new               also make a new assessment, from step 1 to step 7
-    uv run demo/pages.py --save docs/images  also save the screenshots that the docs use
+    uv run demo/pages.py --save docs/images  also save the screenshots and the sample report
 
 Start the demo first, with `uv run demo.py`. It needs Google Chrome.
 """
@@ -25,17 +25,49 @@ DOCUMENT = Path(__file__).parent.parent / "docs/samples/ecommerce/business_proce
 STEPS = {
     1: "business_process.docx",
     2: "Account registration and login",
-    3: "6 of 6 risks decided",
+    3: "10 of 10 risks decided",
     4: "AI reasoning",
     5: "Login rate limiting",
-    6: "Customer Account Takeover",
+    6: "Residual Risk Summary",
     7: "Visual Analytics",
 }
 OTHERS = {
-    "taxonomy": "Fraud Risks (6)",
+    "taxonomy": "Fraud Risks (10)",
     "controls": "Login rate limiting",
     "methodology": "Very High",
 }
+
+
+# A screenshot grows to show the whole page, up to this height.
+TALLEST = 2600
+WIDTH, HEIGHT = 1280, 800
+HIDDEN_IN_SCREENSHOTS = '[aria-label$="AI Assistant"] { visibility: hidden !important; }'
+
+
+def screenshot(page: Page, path: Path) -> None:
+    """Save the page with everything that it would otherwise make you scroll to."""
+    hidden = page.evaluate(
+        """() => Math.max(0, ...[...document.querySelectorAll("main, main *")]
+            .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY))
+            .map((e) => e.scrollHeight - e.clientHeight),
+            document.documentElement.scrollHeight - window.innerHeight)"""
+    )
+    page.set_viewport_size({"width": WIDTH, "height": min(HEIGHT + hidden, TALLEST)})
+    page.wait_for_timeout(500)
+    page.screenshot(path=path, style=HIDDEN_IN_SCREENSHOTS)
+    page.set_viewport_size({"width": WIDTH, "height": HEIGHT})
+
+
+def save_report(page: Page, folder: Path | None) -> None:
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Download PDF report").click()
+    content = Path(download.value.path()).read_bytes()
+    if not content.startswith(b"%PDF"):
+        raise ValueError("the report is not a PDF")
+    if folder:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "online-checkout-and-refunds.pdf").write_bytes(content)
+    print("  the PDF report")
 
 
 def sign_in(page: Page) -> None:
@@ -63,20 +95,20 @@ def make_new(page: Page) -> None:
     click("Continue")
     page.get_by_text(STEPS[2]).first.wait_for()
     click("Continue")
-    page.get_by_text("0 of 6 risks decided").wait_for()
+    page.get_by_text("0 of 10 risks decided").wait_for()
     click("Suggest applicable risks")
-    page.get_by_text("6 of 6 risks decided").wait_for()
+    page.get_by_text("10 of 10 risks decided").wait_for()
     click("Continue")
     click("Suggest ratings")
-    page.get_by_text("6 / 6 rated").wait_for()
+    page.get_by_text("10 / 10 rated").wait_for()
     click("Continue")
     click("Expand All")
-    for number in range(6):
+    for number in range(10):
         page.get_by_role("button", name="Import from Catalog").nth(number).click()
         control = page.get_by_role("button", name="Login rate limiting")
         control.click()
         control.wait_for(state="detached")
-    page.get_by_text("6 / 6 risks have controls").wait_for()
+    page.get_by_text("10 / 10 risks have controls").wait_for()
     click("Suggest control ratings")
     page.get_by_role("button", name="Working").wait_for(state="detached")
     click("Continue")
@@ -85,6 +117,7 @@ def make_new(page: Page) -> None:
     page.get_by_text("Visual Analytics").wait_for()
     with page.expect_download():
         click("Export CSV")
+    save_report(page, None)
     print("  a new assessment, step 1 to step 7")
 
 
@@ -106,12 +139,15 @@ def main() -> None:
         page.wait_for_timeout(1000)  # let charts finish drawing
         if folder:
             folder.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=folder / f"{name}.png")
+            screenshot(page, folder / f"{name}.png")
         print(f"  {name}")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page = browser.new_page(
+            viewport={"width": WIDTH, "height": HEIGHT},
+            device_scale_factor=1.5 if folder else 1,
+        )
         page.set_default_timeout(15_000)
         page.on("pageerror", lambda error: problems.append(f"script error: {error}"))
         page.on(
@@ -127,6 +163,7 @@ def main() -> None:
         for number, text in STEPS.items():
             page.locator("aside").get_by_text(f"Step {number}", exact=True).click()
             show(f"step-{number}", text)
+        save_report(page, folder.parent / "reports" if folder else None)
         for path, text in OTHERS.items():
             page.goto(f"{URL}/{path}")
             show(path, text)

@@ -49,6 +49,7 @@ export function useAssessmentSSE(
           qc.invalidateQueries({ queryKey: ["assessment", assessmentId] });
           qc.invalidateQueries({ queryKey: ["risks", assessmentId] });
           qc.invalidateQueries({ queryKey: ["controls"] });
+          qc.invalidateQueries({ queryKey: ["summary", assessmentId] });
           onExternalUpdateRef.current?.(data);
         }
       } catch { /* ignore parse errors */ }

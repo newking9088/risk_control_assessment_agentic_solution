@@ -9,3 +9,4 @@ One record for each decision. To change a decision, add a new record that replac
 - [005: Choose text by category before vector search](005-chunk-selection-before-vector-retrieval.md)
 - [006: One file of rating rules for the pages, checked against the backend](006-one-set-of-rating-rules.md)
 - [007: A demo with fixed answers in place of a model](007-demo-without-a-model.md)
+- [008: The backend makes the summary and the PDF report](008-report-made-on-the-server.md)

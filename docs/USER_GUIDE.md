@@ -1,6 +1,6 @@
 # User guide
 
-An assessment rates the fraud risks of one business unit in seven steps. This guide uses the demo: run `uv run demo.py` and sign in as `analyst@example.com`. The sample assessment, **Online Checkout and Refunds**, is finished, so you can open any step.
+An assessment rates the fraud risks of one business unit in seven steps. To present the platform to others, follow the [demo script](DEMO.md). This guide uses the demo: run `uv run demo.py` and sign in as `analyst@example.com`. The sample assessment, **Online Checkout and Refunds**, is finished, so you can open any step.
 
 ![The dashboard lists each assessment with its status, progress, and three overall ratings.](images/assessments.png)
 
@@ -72,7 +72,11 @@ If a rating looks wrong, go back and change what it is based on.
 
 ## Step 7: Summary
 
-The summary shows the overall ratings, the spread of the risks, and the full list. **Export CSV** saves the list. **Print or save as PDF** opens the print window of your browser.
+![Step 7, with the three overall ratings and what decides them, the counts, the three charts, and each risk.](images/step-7.png)
+
+The summary shows the three overall ratings. Under each one are the spread of ratings and the risks or controls that decide it, so you know what to fix first. Then come the charts and the full list, the worst risk first.
+
+**Download PDF report** saves a report to file or send. It also has a heat map, each risk with its reasons and controls, the assumed answers of step 2, and a table to sign. Here is the [report of the sample assessment](reports/online-checkout-and-refunds.pdf). **Export CSV** saves the list.
 
 ## Other pages
 

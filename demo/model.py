@@ -49,7 +49,7 @@ def sections(text: str) -> dict[str, str]:
 
 def phrases(text: str) -> list[str]:
     text = re.sub(r" ?\([^)]*\)|(Products include|Customers may hold) ", "", text)
-    parts = re.split(r"[;.]\s*|,\s+(?:and\s+)?", text)
+    parts = re.split(r"[;.](?:\s+|$)|,\s+(?:and\s+)?", text)
     return [p.removeprefix("and ").strip() for p in map(str.strip, parts) if 2 < len(p) < 90]
 
 
@@ -210,24 +210,80 @@ def questionnaire(user: str) -> dict:
 # ── Steps 3 to 5 ──────────────────────────────────────────────────────────────
 
 # Words in the risk name, words that show the unit is exposed, likelihood, then the
-# financial, regulatory, legal, customer, and reputational impact.
+# financial, regulatory, legal, customer, and reputational impact, and how it happens.
+# The first rule that matches the name is used.
 L, M, H, V = "Low", "Medium", "High", "Very High"
 RISKS = (
-    (r"stolen card|card-not-present", r"payment authorization", "Likely", (H, M, L, M, M)),
-    (r"takeover", r"login|authenticat", "Likely", (M, M, M, H, H)),
-    (r"promotion", r"promotion", "Almost Certain", (M, L, L, L, L)),
-    (r"refund and return", r"refund", "Almost Certain", (H, L, L, M, M)),
-    (r"seller", r"seller", "Possible", (M, M, M, H, H)),
-    (r"employee|agent commission|handler", r"refund|authority limits|agents", "Possible", (M, H, M, H, H)),
-    (r"staged|exaggerated", r"first notice of loss", "Likely", (H, M, M, M, M)),
-    (r"provider", r"repair", "Likely", (H, M, M, M, L)),
-    (r"misrepresentation", r"loan applic|coverage verification|application intake", "Possible", (M, M, M, L, L)),
-    (r"payroll", r"payroll|commercial polic", "Unlikely", (M, L, L, L, L)),
-    (r"synthetic|identity polic", r"policy opening|new polic", "Possible", (M, M, L, M, M)),
-    (r"kiting|counterfeit|altered", r"\bchecks? (dep|clear|pro)", "Unlikely", (M, M, L, L, L)),
-    (r"bust-out", r"underwrit|credit decision", "Possible", (H, L, L, L, L)),
+    (r"gift card", r"gift card", "Likely", (M, M, L, M, L),
+     "Gift cards turn into goods or cash at once, and the money is hard to recover."),
+    (r"chargeback misuse", r"chargeback|payment authorization", "Almost Certain", (M, L, L, L, L),
+     "Delivery is easy to deny, and the card network sets the burden of proof on the retailer."),
+    (r"triangulation", r"seller marketplace|third-party seller", "Possible", (M, M, L, M, M),
+     "A marketplace listing lets a fraudster place real orders with stolen cards."),
+    (r"payout|collusion", r"payout", "Unlikely", (H, M, M, M, H),
+     "It needs an employee with access to seller bank details, and one change can move a large sum."),
+    (r"stolen card|card-not-present", r"payment authorization", "Likely", (H, M, L, M, M),
+     "Bots test stolen card numbers at checkout, and goods ship before the chargeback arrives."),
+    (r"takeover", r"login|authenticat", "Likely", (M, M, M, H, H),
+     "Passwords leaked elsewhere are tried against accounts that hold cards and store credit."),
+    (r"promotion", r"promotion", "Almost Certain", (M, L, L, L, L),
+     "One person can open many accounts to claim a one-time offer again."),
+    (r"refund and return", r"refund", "Almost Certain", (V, L, L, M, M),
+     "A claim that a parcel never arrived is cheap to make and hard to disprove."),
+    (r"seller", r"seller", "Possible", (M, M, M, H, H),
+     "A new seller can list goods it does not have and disappear with the payments."),
+    (r"employee|agent commission|handler", r"refund|authority limits|agents", "Possible", (M, H, M, H, H),
+     "Staff and outsourced agents can issue refunds and read customer records."),
+    (r"staged|exaggerated", r"first notice of loss", "Likely", (H, M, M, M, M),
+     "A claim is paid on evidence that the claimant supplies."),
+    (r"provider", r"repair", "Likely", (H, M, M, M, L),
+     "A provider can bill for work that was not done."),
+    (r"misrepresentation", r"loan applic|coverage verification|application intake", "Possible", (M, M, M, L, L),
+     "The decision relies on facts that the applicant states."),
+    (r"payroll", r"payroll|commercial polic", "Unlikely", (M, L, L, L, L),
+     "A lower payroll figure means a lower premium."),
+    (r"synthetic|identity polic", r"policy opening|new polic", "Possible", (M, M, L, M, M),
+     "An identity made of real and invented facts can pass a single check."),
+    (r"kiting|counterfeit|altered", r"\bchecks? (dep|clear|pro)", "Unlikely", (M, M, L, L, L),
+     "Funds can be drawn before a bad item returns."),
+    (r"bust-out", r"underwrit|credit decision", "Possible", (H, L, L, L, L),
+     "Good payment history is built first, then the whole limit is drawn."),
 )  # fmt: skip
-OTHER = (r".", r".", "Possible", (M, M, L, M, M))
+OTHER = (r".", r".", "Possible", (M, M, L, M, M), "The unit does work that this risk targets.")
+
+# Why each kind of impact has its level.
+WHY = {
+    "financial": {
+        L: "Each case is small and is often recovered.",
+        M: "Each loss is modest, and cases repeat.",
+        H: "Goods or money are lost directly, and at volume.",
+        V: "Losses reach every sales channel and grow with each sales season.",
+    },
+    "regulatory": {
+        L: "No rule is likely to be broken.",
+        M: "A pattern of cases could bring questions about how customers are protected.",
+        H: "Customer data or money is exposed, which a regulator can act on.",
+        V: "A case could breach a duty that carries fines.",
+    },
+    "legal": {
+        L: "Single cases rarely reach a court.",
+        M: "A dispute with a customer, seller, or partner is possible.",
+        H: "Claims against the company are likely.",
+        V: "Legal action is expected.",
+    },
+    "customer": {
+        L: "Honest customers hardly notice.",
+        M: "Some customers wait longer or face more checks until a case is put right.",
+        H: "Customers lose money or access to their accounts.",
+        V: "Many customers are harmed at once.",
+    },
+    "reputational": {
+        L: "Unlikely to be noticed outside the company.",
+        M: "Repeated cases show up in reviews and complaints.",
+        H: "Public reports would damage trust in the store and its sellers.",
+        V: "Lasting damage to the brand is likely.",
+    },
+}
 
 
 def rule(name: str) -> tuple:
@@ -266,31 +322,41 @@ def statement(user: str) -> dict:
 
 def inherent(user: str) -> dict:
     name = plain(field(user, "RISK NAME"))
-    _, _, likelihood, impacts = rule(name)
-    volume = sentence(field(user, "AU SUMMARY"), r"\d") or "The volume is not stated."
+    _, _, likelihood, impacts, how = rule(name)
     kinds = ("financial", "regulatory", "legal", "customer", "reputational")
-    why = {
-        "financial": "Each case costs the unit directly, and cases repeat.",
-        "regulatory": "A pattern of cases could lead to questions from a regulator.",
-        "legal": "Single cases rarely reach a court.",
-        "customer": "Customers lose money or time until the case is put right.",
-        "reputational": "Repeated cases become public through reviews and the press.",
-    }
-    reply = {
-        "likelihood": likelihood,
-        "likelihood_rationale": f"{volume} {name} can occur at that scale.",
-    }
+    reply = {"likelihood": likelihood, "likelihood_rationale": how}
     for kind, level in zip(kinds, impacts, strict=True):
         reply[f"{kind}_impact"] = level
-        reply[f"{kind}_rationale"] = f"{level}. {why[kind]}"
-    reply["inherent_risk_rating_rationale"] = (
-        f"{likelihood} at this volume. {name} costs money and trust."
-    )
+        reply[f"{kind}_rationale"] = WHY[kind][level]
+    reply["inherent_risk_rating_rationale"] = f"{likelihood}. {how}"
     return reply
 
 
+# Words in a control's name, and what to say about it in place of the general reason.
+CONTROL_NOTES = (
+    (r"device fingerprinting", "Scores every session before payment, so bots are stopped early."),
+    (r"3-d secure", "Asks the card holder to confirm risky payments, and moves the liability."),
+    (r"address and velocity", "Rules run on every order and flag bursts for one card or address."),
+    (r"rate limiting", "Blocks repeated attempts and known leaked passwords at sign-in."),
+    (r"multi-factor", "A stolen password alone can't change where money or mail goes."),
+    (r"promotion eligibility", "Links accounts by device, payment, and address at the time of use."),
+    (r"referral reward", "Runs weekly, so a reward is often spent before anyone looks."),
+    (r"return authorization", "Covers returned parcels, but is by sample when volume peaks."),
+    (r"chargeback monitoring", "Shows the loss after the event, and nobody is named to act on it."),
+    (r"identity verification", "A new seller is not paid until identity checks and a hold have passed."),
+    (r"refund approval", "A large refund needs a second person, and every refund is logged."),
+    (r"access logging", "Records who read what, but reviews are periodic and by sample."),
+    (r"gift card velocity", "Stops rapid buying and balance guessing before value leaves."),
+    (r"representment", "Wins back some disputes, by hand and against a deadline."),
+    (r"price-mismatch", "Catches the clearest cases by hand, after the order is placed."),
+    (r"segregation of duties", "No one person can change a bank account and release the payout."),
+    (r"recertification", "Removes old access, but only every quarter."),
+)
+
+
 def control(user: str) -> dict:
-    about = f"{field(user, 'CONTROL NAME')} {field(user, 'CONTROL DESCRIPTION')}".lower()
+    name = field(user, "CONTROL NAME")
+    about = f"{name} {field(user, 'CONTROL DESCRIPTION')}".lower()
     strong = re.search(
         r"dual control|segregation|multi-factor|out-of-band|payout holds|3-d secure|rate limiting|velocity|device",
         about,
@@ -300,15 +366,16 @@ def control(user: str) -> dict:
     operating = (
         "Effective" if strong else "Ineffective" if "dashboard" in about else "Moderately Effective"
     )
-    reason = {
+    general = {
         "Effective": "It stops the event before money moves, and a person can't skip it.",
         "Moderately Effective": "It covers the main case, but a busy period leaves gaps.",
         "Ineffective": "It shows the loss after the event, and nobody is named to act on it.",
     }
+    note = next((say for look, say in CONTROL_NOTES if re.search(look, name.lower())), None)
     return {
         "design_effectiveness": design,
         "operating_effectiveness": operating,
-        "rationale": reason[operating],
+        "rationale": note or general[operating],
     }
 
 

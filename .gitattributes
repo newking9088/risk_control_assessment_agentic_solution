@@ -1,0 +1,2 @@
+# ReportLab writes PDF files that are mostly text. Never change their line endings.
+*.pdf binary

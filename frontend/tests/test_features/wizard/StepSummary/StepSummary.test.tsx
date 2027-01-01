@@ -15,38 +15,42 @@ vi.mock("recharts", () => {
 import { api } from "@/lib/api";
 import { StepSummary } from "@/features/wizard/steps/StepSummary";
 
-function risk(id: string, name: string, likelihood: number | null, impact: number | null, applicable = true) {
-  return {
-    id,
-    name,
-    applicable,
-    category: "Category",
-    source: id === "r1" ? "EXT" : "INT",
-    taxonomy_risk_id: null,
-    likelihood_score: likelihood,
-    financial_impact: impact,
-    regulatory_impact: null,
-    legal_impact: null,
-    customer_impact: null,
-    reputational_impact: null,
-  };
-}
+const card = (rating: string | null, headline = "Headline", titles: string[] = []) => ({
+  rating,
+  headline,
+  rule: "The rule.",
+  drivers_label: titles.length ? `Rated ${rating}` : "",
+  drivers: titles.map((title) => ({ title, detail: `why ${title}` })),
+  spread: rating ? [{ name: rating, value: 1 }] : [],
+});
 
-const risks = [
-  risk("r1", "Payment Fraud", 4, 4), // Very High before controls
-  risk("r2", "Late Filing", 2, 2), // Medium before controls
-  risk("r3", "Ruled Out Risk", 4, 4, false),
-];
+const row = (id: string, name: string, inherent: string, control: string | null, residual: string) => ({
+  id, name, inherent, control, residual,
+  l1: "External Fraud", category: "Category", likelihood: "Likely", impact: "High",
+});
 
-const controls = [
-  { id: "c1", risk_id: "r1", name: "Monitoring", type: "Detective", overall_effectiveness: "Moderately Effective" },
-  { id: "c2", risk_id: "r2", name: "Calendar", type: "Preventive", overall_effectiveness: "Effective" },
-];
+const summary = {
+  inherent: card("Very High", "1 of 2 risks is rated High or Very High.", ["A", "B", "C", "D", "E"]),
+  control: card("Moderately Effective"),
+  residual: card("Very High"),
+  control_types: [{ name: "Detective", value: 1 }],
+  counts: { risks: 2, controls: 2, high_inherent: 1, weak_control_risks: 1 },
+  rows: [
+    row("r1", "Payment Fraud", "Very High", "Moderately Effective", "Very High"),
+    row("r2", "Late Filing", "Medium", null, "Low"),
+  ],
+};
+
+const empty = {
+  inherent: card(null), control: card(null), residual: card(null), control_types: [],
+  counts: { risks: 0, controls: 0, high_inherent: 0, weak_control_risks: 0 },
+  rows: [],
+};
 
 function setup({ withData = true, onValidChange = vi.fn() } = {}) {
   (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
-    const body = !withData ? [] : url.endsWith("/risks") ? risks : controls;
-    return Promise.resolve({ json: () => Promise.resolve(body), ok: true });
+    expect(url).toBe("/api/v1/assessments/a1/summary");
+    return Promise.resolve({ json: () => Promise.resolve(withData ? summary : empty), ok: true });
   });
   (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue({ json: () => Promise.resolve({}), ok: true });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -68,28 +72,37 @@ describe("StepSummary", () => {
     vi.clearAllMocks();
   });
 
-  it("rates each risk before and after its controls", async () => {
-    setup();
-    await waitFor(async () =>
-      expect(await ratings("Payment Fraud")).toEqual(["Very High", "Moderately Effective", "Very High"])
-    );
-    expect(await ratings("Late Filing")).toEqual(["Medium", "Effective", "Low"]);
-  });
-
-  it("leaves out risks that do not apply", async () => {
+  it("shows each risk before and after its controls", async () => {
     setup();
     await screen.findByText("Payment Fraud");
-    expect(screen.queryByText("Ruled Out Risk")).toBeNull();
+    expect(await ratings("Payment Fraud")).toEqual(["Very High", "Moderately Effective", "Very High"]);
+    expect(await ratings("Late Filing")).toEqual(["Medium", "Not Assessed", "Low"]);
   });
 
-  it("saves the worst ratings to the assessment once", async () => {
+  it("says what decides a rating, with the rest folded away", async () => {
+    setup();
+    const inherent = await screen.findByRole("region", { name: "Inherent Risk" });
+    expect(within(inherent).getByText(/1 of 2 risks is rated/)).toBeInTheDocument();
+    expect(within(inherent).getByText("why A")).toBeVisible();
+    expect(within(inherent).getByText("2 more")).toBeInTheDocument();
+    expect(within(inherent).getByText("why E")).not.toBeVisible();
+  });
+
+  it("links to the PDF report", async () => {
+    setup();
+    const link = await screen.findByRole("link", { name: /Download PDF report/ });
+    expect(link).toHaveAttribute("href", "/api/v1/assessments/a1/report.pdf");
+  });
+
+  it("saves the ratings to the assessment once", async () => {
     setup();
     await waitFor(() => expect(api.patch).toHaveBeenCalled());
     expect(api.patch).toHaveBeenCalledTimes(1);
-    expect(api.patch).toHaveBeenCalledWith(
-      "/api/v1/assessments/a1",
-      expect.objectContaining({ inherent_risk_rating: "Very High" })
-    );
+    expect(api.patch).toHaveBeenCalledWith("/api/v1/assessments/a1", {
+      inherent_risk_rating: "Very High",
+      controls_effectiveness_rating: "Moderately Effective",
+      residual_risk_rating: "Very High",
+    });
   });
 
   it("saves nothing and says so when no risk applies", async () => {

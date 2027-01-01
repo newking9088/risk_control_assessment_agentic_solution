@@ -35,10 +35,14 @@ ANALYST = {"email": "analyst@example.com", "password": "Analyst1234!"}
 CONTROLS = {
     "R001E": ("Device fingerprinting", "3-D Secure", "Address and velocity"),
     "R002E": ("Login rate limiting", "Multi-factor"),
-    "R003E": ("Promotion eligibility",),
+    "R003E": ("Promotion eligibility", "Referral reward"),
     "R004E": ("Return authorization", "Chargeback monitoring"),
     "R005E": ("Seller identity",),
     "R006I": ("Refund approval", "Customer data access"),
+    "R007E": ("Gift card velocity",),
+    "R008E": ("Delivery evidence",),
+    "R009E": ("Price-mismatch",),
+    "R010I": ("Segregation of duties", "Quarterly access"),
 }
 
 
@@ -110,7 +114,7 @@ class Platform:
         details = {
             "business_unit": "Commerce",
             "unit_id": "UNIT-004",
-            "owner": "Sample Owner",
+            "owner": "Head of Commerce Operations",
             "assessment_date": time.strftime("%Y-%m-%d"),
             "taxonomy_scope": "both",
         }
@@ -181,10 +185,12 @@ class Platform:
         document = self.call("GET", f"{path}/documents")[0]
         stored = self.http.get(f"/api{path}/documents/{document['id']}/file").content
         used = [r for r in risks if r["applicable"]]
+        summary = self.call("GET", f"{path}/summary")
+        report = self.http.get(f"/api{path}/report.pdf").content
         checks = {
             "the questionnaire has answers of both kinds": {"yes", "no"}
             == set(answers["answers"].values()),
-            "every risk has a decision and a statement": len(risks) == 6
+            "every risk has a decision and a statement": len(risks) == 10
             and all(r["applicable"] is not None and r["rationale"] for r in risks),
             "insider risks are marked as such": {r["source"] for r in risks} == {"EXT", "INT"},
             "every risk that applies has both ratings": bool(used)
@@ -196,6 +202,8 @@ class Platform:
             and all(c["overall_effectiveness"] for c in controls),
             "the uploaded file can be downloaded": stored
             == (SAMPLES / "ecommerce" / "business_process.docx").read_bytes(),
+            "the summary has mixed ratings": len(summary["residual"]["spread"]) >= 3,
+            "the report is a PDF": report.startswith(b"%PDF"),
             "nobody can sign up": self.http.post(
                 "/api/auth/sign-up/email",
                 json={"email": "new@example.com", "password": "New12345!", "name": "New"},

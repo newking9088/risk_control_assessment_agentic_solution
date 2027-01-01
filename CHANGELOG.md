@@ -4,11 +4,26 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing
 
 ## [Unreleased]
 
+### Added
+- Step 7 downloads a PDF report: the overall ratings and what decides them, charts, a heat map, the risk register, each risk with its controls, the assumed answers, and a sign-off table ([sample](docs/reports/online-checkout-and-refunds.pdf))
+
+- A [demo script](docs/DEMO.md), and a screenshot of each step that shows the whole step
+
+### Changed
+- Each overall rating on the summary names the risks or controls that decide it, and shows the spread of ratings
+- Each section of the summary's charts shows its name and count
+- The summary is made by the backend, so the page, the CSV file, and the report agree
+- The e-commerce sample has ten risks and seventeen controls, and its ratings differ from risk to risk. To load it into an existing demo, run `uv run demo.py --reset` first
+
+### Removed
+- The button that printed the summary page. The report replaces it
+
 ### Fixed
 - An assessment shows as in progress after step 1, and as completed after step 7. Before, the dashboard kept calling it not started
 - **Create New Assessment** works on every page. Viewers, who can't create one, no longer see it
 - The dialog for a new assessment stays open and says why if the server refuses it
 - Signing out clears the pages, so the next person does not see what the last one loaded
+- The CSV file keeps a name with a quotation mark in one cell, and a spreadsheet no longer reads a name as a formula
 
 ## [0.1.1] - 2027-01-01
 
