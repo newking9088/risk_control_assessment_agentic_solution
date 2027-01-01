@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed `respond_json` retry-without-format-hint logic; chat errors no longer leak exception text
 - Seed passwords are overridable through environment variables
 
+### Changed in CI
+- One CI workflow tests every part and builds all three images on each pull request. It replaces four test workflows and three deploy workflows that only printed a message
+- Images are pinned in the GitOps repository only where `GITOPS_REPOSITORY` is set
+- Added issue forms, and rewrote the contributing guide to match how work is done
+
 ### Fixed
 - The inherent risk step no longer re-renders without end while risks load or when loading fails
 - The backend image builds again. It no longer loads an embedding model that nothing uses

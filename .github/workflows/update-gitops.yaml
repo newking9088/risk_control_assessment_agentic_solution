@@ -6,23 +6,24 @@ on:
     types: [completed]
     branches: [main]
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+permissions:
+  contents: read
 
 jobs:
   update:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Runs only where the GITOPS_REPOSITORY variable and GITOPS_PAT secret are set.
+    if: github.event.workflow_run.conclusion == 'success' && vars.GITOPS_REPOSITORY != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout GitOps repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ vars.GITOPS_REPOSITORY || format('{0}/risk_control_assessment_agentic_solution_gitops', github.repository_owner) }}
+          repository: ${{ vars.GITOPS_REPOSITORY }}
           token: ${{ secrets.GITOPS_PAT }}
 
       - name: Pin new image SHA for dev
         run: |
-          SHA=sha-${{ github.event.workflow_run.head_sha }}
+          SHA="sha-${{ github.event.workflow_run.head_sha }}"
           for SVC in backend frontend auth-service; do
             FILE="deployments/values/${SVC}/dev/values.yaml"
             sed -i "s|tag: .*|tag: \"${SHA}\"|" "${FILE}" || true

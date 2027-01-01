@@ -1,32 +1,17 @@
-## Summary
+<!-- `Closes #<number>` if this completes the issue, `Refs #<number>` if it does part of it. Delete the line for a small fix with no issue. -->
+Closes #
 
-<!-- What does this PR do? 1–3 bullet points. -->
+## What changes and why
 
-## Type of change
+<!-- First the change a user would notice, then why, and why this approach. -->
 
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Refactor
-- [ ] Documentation
-- [ ] Infra / CI
-
-## Test plan
-
-- [ ] Unit/integration tests added or updated
-- [ ] Tested locally with `make start`
-- [ ] Database migrations applied and verified
-
-## Risks
-
-<!-- Any breaking changes, migration steps, or rollback considerations? -->
-
-## Screenshots
-
-<!-- For UI changes, add before/after screenshots or a short screen recording. -->
+## How it was checked
 
 ## Checklist
 
-- [ ] `make lint` passes
-- [ ] `make test` passes
-- [ ] No secrets or PII committed
-- [ ] CHANGELOG.md updated (for user-facing changes)
+- [ ] `make lint` and `make test` pass
+- [ ] New tables have row-level security, if the database changed
+- [ ] Screenshots are attached, if the screens changed
+- [ ] `CHANGELOG.md` is updated, if a user would notice the change
+- [ ] Docs are updated
+- [ ] No secrets, and no real people or organizations, are included

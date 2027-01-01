@@ -1,8 +1,7 @@
 # Fraud Risk & Control Assessment Agentic Solution
 
-[![CI backend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-backend.yaml)
-[![CI frontend](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci-frontend.yaml)
-[![Security](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/security.yaml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/security.yaml)
+[![CI](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci.yml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/ci.yml)
+[![Security scans](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/scan.yml/badge.svg)](https://github.com/newking9088/risk_control_assessment_agentic_solution/actions/workflows/scan.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An AI-assisted, multi-tenant platform that turns a business-process document into a rated **fraud risk register**: risks identified, inherent risk scored, controls evaluated, and residual risk computed, through a guided 7-step wizard with a human reviewer in control at every step.
@@ -200,7 +199,7 @@ docs/
 
 ## More documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [AI Design](docs/AI_DESIGN.md) · [User Guide](docs/USER_GUIDE.md) · [API](docs/API.md) · [Runbook](docs/RUNBOOK.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [AI Design](docs/AI_DESIGN.md) · [User Guide](docs/USER_GUIDE.md) · [API](docs/API.md) · [Runbook](docs/RUNBOOK.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 Kubernetes and ArgoCD manifests live in a separate GitOps repository that the CD workflow updates; see [`update-gitops.yaml`](.github/workflows/update-gitops.yaml).
 

@@ -88,7 +88,7 @@ test:  ## Run backend and frontend tests
 lint:  ## Run linters
 	cd backend && uv run ruff check . && uv run black --check .
 	cd frontend && npm run lint
-	cd auth-service && npm run lint
+	cd auth-service && npx tsc --noEmit
 
 # ── Help ──────────────────────────────────────────────────────────────────────
 help:  ## Show this help
