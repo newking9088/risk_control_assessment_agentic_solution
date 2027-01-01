@@ -64,10 +64,10 @@ app.add_middleware(
 
 # ── Rate limiter ──────────────────────────────────────────────
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
 # ── Error handlers ────────────────────────────────────────────
-app.add_exception_handler(AppError, app_error_handler)
+app.add_exception_handler(AppError, app_error_handler)  # type: ignore[arg-type]
 app.add_exception_handler(Exception, generic_error_handler)
 
 # ── Routers ───────────────────────────────────────────────────

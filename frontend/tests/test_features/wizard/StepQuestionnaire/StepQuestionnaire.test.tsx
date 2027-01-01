@@ -1,72 +1,72 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({
-  api: { patch: vi.fn() },
+  api: { get: vi.fn(), patch: vi.fn(), post: vi.fn() },
 }));
 
 import { api } from "@/lib/api";
 import { StepQuestionnaire } from "@/features/wizard/steps/StepQuestionnaire";
 
-function setup(onValidChange = vi.fn()) {
-  (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue({
-    json: () => Promise.resolve({}),
-    ok: true,
-  });
+function setup({ onValidChange = vi.fn(), aiAnswers = null as Record<string, string> | null } = {}) {
+  const reply = { json: () => Promise.resolve({}), ok: true };
+  (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(reply);
+  (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue(reply);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      aiAnswers
+        ? { status: 200, ok: true, json: () => Promise.resolve({ answers: aiAnswers, rationale: {} }) }
+        : { status: 404, ok: false }
+    )
+  );
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={qc}>
       <StepQuestionnaire assessmentId="a1" onValidChange={onValidChange} />
     </QueryClientProvider>
   );
+  return onValidChange;
 }
 
 describe("StepQuestionnaire — structure", () => {
-  it("renders questionnaire heading", () => {
+  it("renders the heading and the question categories", () => {
     setup();
-    expect(screen.getByText(/questionnaire/i)).toBeInTheDocument();
+    expect(screen.getByText("Step 2: Questionnaire")).toBeInTheDocument();
+    for (const category of ["Entity/Customer Exposure", "Channel Exposure", "Process Exposure"]) {
+      expect(screen.getByText(category)).toBeInTheDocument();
+    }
   });
 
-  it("renders Governance section header", () => {
+  it("opens the first category, with a yes and a no for each question", () => {
     setup();
-    expect(screen.getByText("Governance")).toBeInTheDocument();
+    expect(screen.getAllByText("Yes").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No").length).toBe(screen.getAllByText("Yes").length);
   });
 
-  it("renders Operations section header", () => {
+  it("shows the questions of every category on Expand All", () => {
     setup();
-    expect(screen.getByText("Operations")).toBeInTheDocument();
-  });
-
-  it("renders Technology section header", () => {
-    setup();
-    expect(screen.getByText("Technology")).toBeInTheDocument();
-  });
-
-  it("renders Compliance section header", () => {
-    setup();
-    expect(screen.getByText("Compliance")).toBeInTheDocument();
-  });
-
-  it("renders question text", () => {
-    setup();
-    const questions = document.querySelectorAll("[class*='questionText'], [class*='question']");
-    expect(questions.length).toBeGreaterThan(0);
-  });
-
-  it("renders Yes/No/N/A radio options for questions", () => {
-    setup();
-    const yesLabels = screen.getAllByText("Yes");
-    const noLabels = screen.getAllByText("No");
-    expect(yesLabels.length).toBeGreaterThan(0);
-    expect(noLabels.length).toBeGreaterThan(0);
+    const before = screen.getAllByText("Yes").length;
+    fireEvent.click(screen.getByText("Expand All"));
+    expect(screen.getAllByText("Yes").length).toBeGreaterThan(before);
   });
 });
 
-describe("StepQuestionnaire — onValidChange", () => {
-  it("calls onValidChange(false) initially (no answers selected)", () => {
-    const onValidChange = vi.fn();
-    setup(onValidChange);
-    expect(onValidChange).toHaveBeenCalledWith(false);
+describe("StepQuestionnaire — answers", () => {
+  it("cannot continue until something is answered", () => {
+    const onValidChange = setup();
+    expect(onValidChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says that the analysis is running while there are no AI answers", async () => {
+    setup();
+    expect(await screen.findByText("Running QA Analysis…")).toBeInTheDocument();
+  });
+
+  it("fills in the AI answers, saves them, and lets the person continue", async () => {
+    const onValidChange = setup({ aiAnswers: { Q1: "yes", Q2: "no" } });
+    await waitFor(() => expect(onValidChange).toHaveBeenLastCalledWith(true));
+    expect(api.patch).toHaveBeenCalledWith("/api/v1/assessments/a1", expect.anything());
   });
 });

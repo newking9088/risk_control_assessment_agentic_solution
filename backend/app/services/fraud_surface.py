@@ -24,7 +24,7 @@ Definitions:
 Return empty lists for any dimension not supported by the text.\
 """
 
-_DEFAULTS = {
+_DEFAULTS: dict[str, list] = {
     "exposure_vectors": [],
     "enablers": [],
     "authorities": [],

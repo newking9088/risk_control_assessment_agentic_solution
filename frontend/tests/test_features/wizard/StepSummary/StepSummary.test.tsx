@@ -1,159 +1,101 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, it, expect, vi } from "vitest";
-import { RATING_COLORS } from "@/lib/ratingTokens";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({
-  api: {
-    get: vi.fn(),
-  },
+  api: { get: vi.fn(), patch: vi.fn() },
 }));
 
-vi.mock("recharts", () => ({
-  RadarChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="radar-chart">{children}</div>
-  ),
-  PolarGrid: () => null,
-  PolarAngleAxis: () => null,
-  Radar: ({ name, stroke, fill }: { name: string; stroke: string; fill: string }) => (
-    <div data-testid={`radar-${name.toLowerCase()}`} data-stroke={stroke} data-fill={fill} />
-  ),
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-  Tooltip: () => null,
-  Legend: () => null,
-}));
+// The charts need a real browser layout, which the test browser does not have.
+vi.mock("recharts", () => {
+  const Box = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
+  return { PieChart: Box, Pie: Box, ResponsiveContainer: Box, Cell: () => null, Tooltip: () => null, Legend: () => null };
+});
 
 import { api } from "@/lib/api";
 import { StepSummary } from "@/features/wizard/steps/StepSummary";
 
-const mockAssessment = {
-  title: "Consumer Credit Card Opening",
-  scope: "Retail",
-  owner: "John Doe",
-  business_unit: "Retail Banking",
-  assessment_date: "2026-04-22T00:00:00Z",
-  status: "in_progress",
-};
-
-const mockRisks = [
-  {
-    id: "r1",
-    name: "Fraud Risk",
-    category: "Financial",
-    source: "EXT",
-    inherent_likelihood: "high",
-    inherent_impact: "critical",
-    residual_likelihood: "medium",
-    residual_impact: "high",
-  },
-  {
-    id: "r2",
-    name: "Compliance Risk",
-    category: "Regulatory",
-    source: "INT",
-    inherent_likelihood: "medium",
-    inherent_impact: "medium",
-    residual_likelihood: "low",
-    residual_impact: "low",
-  },
-];
-
-const mockControls = [
-  { id: "c1", risk_id: "r1", name: "Control A", overall_effectiveness: "Effective" },
-  { id: "c2", risk_id: "r2", name: "Control B", overall_effectiveness: "Moderately Effective" },
-];
-
-function setup() {
-  (api.get as ReturnType<typeof vi.fn>)
-    .mockImplementation((url: string) => {
-      if (url.includes("/risks")) return Promise.resolve({ json: () => Promise.resolve(mockRisks), ok: true });
-      if (url.includes("/controls")) return Promise.resolve({ json: () => Promise.resolve(mockControls), ok: true });
-      return Promise.resolve({ json: () => Promise.resolve(mockAssessment), ok: true });
-    });
-
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <StepSummary assessmentId="assessment-1" onValidChange={vi.fn()} />
-    </QueryClientProvider>
-  );
+function risk(id: string, name: string, likelihood: number | null, impact: number | null, applicable = true) {
+  return {
+    id,
+    name,
+    applicable,
+    category: "Category",
+    source: id === "r1" ? "EXT" : "INT",
+    taxonomy_risk_id: null,
+    likelihood_score: likelihood,
+    financial_impact: impact,
+    regulatory_impact: null,
+    legal_impact: null,
+    customer_impact: null,
+    reputational_impact: null,
+  };
 }
 
-describe("StepSummary — structure", () => {
-  it("renders the Assessment Summary heading", async () => {
-    setup();
-    expect(await screen.findByText("Assessment Summary")).toBeInTheDocument();
+const risks = [
+  risk("r1", "Payment Fraud", 4, 4), // Very High before controls
+  risk("r2", "Late Filing", 2, 2), // Medium before controls
+  risk("r3", "Ruled Out Risk", 4, 4, false),
+];
+
+const controls = [
+  { id: "c1", risk_id: "r1", name: "Monitoring", type: "Detective", overall_effectiveness: "Moderately Effective" },
+  { id: "c2", risk_id: "r2", name: "Calendar", type: "Preventive", overall_effectiveness: "Effective" },
+];
+
+function setup({ withData = true, onValidChange = vi.fn() } = {}) {
+  (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+    const body = !withData ? [] : url.endsWith("/risks") ? risks : controls;
+    return Promise.resolve({ json: () => Promise.resolve(body), ok: true });
+  });
+  (api.patch as ReturnType<typeof vi.fn>).mockResolvedValue({ json: () => Promise.resolve({}), ok: true });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <StepSummary assessmentId="a1" onValidChange={onValidChange} />
+    </QueryClientProvider>
+  );
+  return onValidChange;
+}
+
+async function ratings(name: string) {
+  const row = (await screen.findByText(name)).closest("tr")!;
+  return within(row).getAllByRole("cell").slice(3).map((cell) => cell.textContent);
+}
+
+describe("StepSummary", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it("renders the Risk Register section", async () => {
+  it("rates each risk before and after its controls", async () => {
     setup();
-    expect(await screen.findByText("Risk Register")).toBeInTheDocument();
-  });
-
-  it("renders risk names in table", async () => {
-    setup();
-    expect(await screen.findByText("Fraud Risk")).toBeInTheDocument();
-    expect(await screen.findByText("Compliance Risk")).toBeInTheDocument();
-  });
-});
-
-describe("StepSummary — radar chart uses RATING_COLORS", () => {
-  it("Inherent radar uses RATING_COLORS.critical.bg as stroke", async () => {
-    setup();
-    const radar = await screen.findByTestId("radar-inherent");
-    expect(radar.dataset.stroke).toBe(RATING_COLORS.critical.bg);
-    expect(radar.dataset.fill).toBe(RATING_COLORS.critical.bg);
-  });
-
-  it("Residual radar uses RATING_COLORS.completed.bg as stroke", async () => {
-    setup();
-    const radar = await screen.findByTestId("radar-residual");
-    expect(radar.dataset.stroke).toBe(RATING_COLORS.completed.bg);
-    expect(radar.dataset.fill).toBe(RATING_COLORS.completed.bg);
-  });
-});
-
-describe("StepSummary — source tags use RATING_COLORS", () => {
-  it("EXT tag uses RATING_COLORS.high.bg background", async () => {
-    setup();
-    await screen.findByText("Fraud Risk");
-    const extTag = screen.getByText("EXT");
-    expect(extTag.style.background).toBe(RATING_COLORS.high.bg);
-  });
-
-  it("INT tag uses RATING_COLORS.low.bg background", async () => {
-    setup();
-    await screen.findByText("Compliance Risk");
-    const intTag = screen.getByText("INT");
-    expect(intTag.style.background).toBe(RATING_COLORS.low.bg);
-  });
-});
-
-describe("StepSummary — badge class names", () => {
-  it("risk level badges use Step.module.scss classes not inline hex", async () => {
-    setup();
-    await screen.findByText("Fraud Risk");
-    const badges = document.querySelectorAll("[class*='badge']");
-    expect(badges.length).toBeGreaterThan(0);
-  });
-});
-
-describe("StepSummary — onValidChange", () => {
-  it("calls onValidChange(true) on mount", async () => {
-    const onValidChange = vi.fn();
-    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
-      json: () => Promise.resolve([]),
-      ok: true,
-    });
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <StepSummary assessmentId="a1" onValidChange={onValidChange} />
-      </QueryClientProvider>
+    await waitFor(async () =>
+      expect(await ratings("Payment Fraud")).toEqual(["Very High", "Moderately Effective", "High"])
     );
-    await screen.findByText("Assessment Summary");
+    expect(await ratings("Late Filing")).toEqual(["Medium", "Effective", "Low"]);
+  });
+
+  it("leaves out risks that do not apply", async () => {
+    setup();
+    await screen.findByText("Payment Fraud");
+    expect(screen.queryByText("Ruled Out Risk")).toBeNull();
+  });
+
+  it("saves the worst ratings to the assessment once", async () => {
+    setup();
+    await waitFor(() => expect(api.patch).toHaveBeenCalled());
+    expect(api.patch).toHaveBeenCalledTimes(1);
+    expect(api.patch).toHaveBeenCalledWith(
+      "/api/v1/assessments/a1",
+      expect.objectContaining({ inherent_risk_rating: "Very High" })
+    );
+  });
+
+  it("saves nothing and says so when no risk applies", async () => {
+    const onValidChange = setup({ withData: false });
+    expect(await screen.findByText(/No applicable risks found/)).toBeInTheDocument();
+    expect(api.patch).not.toHaveBeenCalled();
     expect(onValidChange).toHaveBeenCalledWith(true);
   });
 });

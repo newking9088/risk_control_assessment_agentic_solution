@@ -133,7 +133,7 @@ const SCORE_COLORS: Record<number, string> = {
 const TYPE_PALETTE = ["#2563eb", "#7c3aed", "#059669", "#ea580c", "#0891b2", "#94a3b8"];
 
 // ── CSV export ────────────────────────────────────────────────
-function exportCSV(risks: Risk[], controls: Control[], ctrlEffMap: Record<string, string | null>) {
+function exportCSV(risks: Risk[], ctrlEffMap: Record<string, string | null>) {
   const headers = ["L1 Risk", "L2 (Category)", "L3 (Name)", "Likelihood Score", "Overall Impact", "Inherent Rating", "Control Effectiveness", "Residual Rating"];
   const rows = risks.map(r => {
     const impact   = computeOverallImpact(r);
@@ -274,7 +274,7 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
           </div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <button type="button" className={styles.smExportBtn}
-              onClick={() => exportCSV(risks, controls, ctrlEffMap)}>
+              onClick={() => exportCSV(risks, ctrlEffMap)}>
               ⬇ Export CSV
             </button>
             <button type="button" className={styles.smPdfBtn} onClick={handlePDF}>

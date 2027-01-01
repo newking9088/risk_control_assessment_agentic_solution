@@ -46,7 +46,6 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     s3_bucket: str = "rca-documents"
 
-
     # Feature flags
     enable_metrics: bool = False
     multi_tenant_enabled: bool = False

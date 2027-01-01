@@ -125,7 +125,7 @@ def _format_facts(facts: dict[str, list[str]]) -> str:
 
 
 def _normalise(raw: object) -> dict:
-    base = {k: [] for k in _PROFILE_KEYS}
+    base: dict[str, list] = {k: [] for k in _PROFILE_KEYS}
     if not isinstance(raw, dict):
         return base
     for key in _PROFILE_KEYS:

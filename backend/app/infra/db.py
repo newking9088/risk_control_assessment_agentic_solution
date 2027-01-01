@@ -35,7 +35,7 @@ async def get_conn() -> AsyncGenerator[psycopg.AsyncConnection]:
 
 
 @asynccontextmanager
-async def get_tenant_cursor(tenant_id: str, row_factory: Any | None = None):
+async def get_tenant_cursor(tenant_id: str, row_factory: Any = None):
     async with get_conn() as conn:
         async with conn.cursor(row_factory=row_factory) as cur:
             await cur.execute(

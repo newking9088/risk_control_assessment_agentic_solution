@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -22,6 +22,7 @@ const mockRisks = [
     source: "EXT",
     inherent_likelihood: "high",
     inherent_impact: "critical",
+    applicable: true,
   },
   {
     id: "r2",
@@ -30,6 +31,16 @@ const mockRisks = [
     source: "INT",
     inherent_likelihood: "medium",
     inherent_impact: "medium",
+    applicable: true,
+  },
+  {
+    id: "r3",
+    name: "Ruled Out Risk",
+    category: "Other",
+    source: "INT",
+    inherent_likelihood: null,
+    inherent_impact: null,
+    applicable: false,
   },
 ];
 
@@ -71,12 +82,13 @@ describe("StepEvaluateControls — structure", () => {
     expect(await screen.findByText("Evaluate Controls")).toBeInTheDocument();
   });
 
-  it("renders Applicable Risks list header", async () => {
+  it("leaves out risks that do not apply", async () => {
     setup();
-    expect(await screen.findByText("Applicable Risks")).toBeInTheDocument();
+    await screen.findByText("Fraud Risk");
+    expect(screen.queryByText("Ruled Out Risk")).toBeNull();
   });
 
-  it("renders both risk names in left panel", async () => {
+  it("lists every applicable risk", async () => {
     setup();
     expect(await screen.findByText("Fraud Risk")).toBeInTheDocument();
     expect(await screen.findByText("Compliance Risk")).toBeInTheDocument();
@@ -84,14 +96,15 @@ describe("StepEvaluateControls — structure", () => {
 });
 
 describe("StepEvaluateControls — control panel", () => {
-  it("shows control name for selected risk", async () => {
+  it("opens the first risk and shows its controls", async () => {
     setup();
     expect(await screen.findByText("Transaction Monitoring")).toBeInTheDocument();
   });
 
   it("shows key badge for key controls", async () => {
     setup();
-    expect(await screen.findByText("Key")).toBeInTheDocument();
+    const row = (await screen.findByText("Transaction Monitoring")).closest("tr")!;
+    expect(within(row).getByText("Key")).toBeInTheDocument();
   });
 
   it("shows control reference", async () => {
@@ -113,36 +126,39 @@ describe("StepEvaluateControls — badge classes (no inline hex)", () => {
 });
 
 describe("StepEvaluateControls — source tags", () => {
-  it("shows EXT tag for external risk", async () => {
+  it("labels an external risk", async () => {
     setup();
-    expect(await screen.findByText("EXT")).toBeInTheDocument();
+    expect(await screen.findByText("External")).toBeInTheDocument();
   });
 
-  it("shows INT tag for internal risk", async () => {
+  it("labels an internal risk", async () => {
     setup();
-    expect(await screen.findByText("INT")).toBeInTheDocument();
+    expect(await screen.findByText("Insider")).toBeInTheDocument();
   });
 });
 
 describe("StepEvaluateControls — add control", () => {
-  it("shows Add Control button", async () => {
+  it("opens the form, and cancel closes it", async () => {
     setup();
-    expect(await screen.findByText("+ Add Control")).toBeInTheDocument();
-  });
-
-  it("shows new control form on Add Control click", async () => {
-    setup();
-    const addBtn = await screen.findByText("+ Add Control");
-    fireEvent.click(addBtn);
-    expect(screen.getByText("New Control")).toBeInTheDocument();
-  });
-
-  it("cancel hides the new control form", async () => {
-    setup();
-    const addBtn = await screen.findByText("+ Add Control");
-    fireEvent.click(addBtn);
+    fireEvent.click(await screen.findByText("+ Link Control"));
+    expect(screen.getByPlaceholderText("Control name *")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Cancel"));
-    expect(screen.queryByText("New Control")).toBeNull();
+    expect(screen.queryByPlaceholderText("Control name *")).toBeNull();
+  });
+
+  it("needs a name, then saves the control to the open risk", async () => {
+    (api.post as ReturnType<typeof vi.fn>).mockResolvedValue({ json: () => Promise.resolve({}), ok: true });
+    setup();
+    fireEvent.click(await screen.findByText("+ Link Control"));
+    expect(screen.getByText("+ Add")).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText("Control name *"), { target: { value: "Dual approval" } });
+    fireEvent.click(screen.getByText("+ Add"));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/assessments/a1/controls",
+        expect.objectContaining({ risk_id: "r1", name: "Dual approval" })
+      )
+    );
   });
 });
 

@@ -24,6 +24,13 @@ function wrap(ui: React.ReactElement) {
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
 }
 
+// The browser reports colors as rgb(), so compare them in that form.
+function asRendered(color: string) {
+  const probe = document.createElement("div");
+  probe.style.background = color;
+  return probe.style.background;
+}
+
 describe("MethodologyPage — sections", () => {
   it("renders FRA Methodology heading", () => {
     wrap(<MethodologyPage />);
@@ -92,7 +99,7 @@ describe("MethodologyPage — RATING_COLORS tokens", () => {
     // All score circles with background matching low color
     const circles = document.querySelectorAll("[class*='scoreCircle']");
     const lowCircle = Array.from(circles).find(
-      (el) => (el as HTMLElement).style.background === RATING_COLORS.low.bg
+      (el) => (el as HTMLElement).style.background === asRendered(RATING_COLORS.low.bg)
     );
     expect(lowCircle).toBeDefined();
   });
@@ -101,7 +108,7 @@ describe("MethodologyPage — RATING_COLORS tokens", () => {
     wrap(<MethodologyPage />);
     const circles = document.querySelectorAll("[class*='scoreCircle']");
     const critCircle = Array.from(circles).find(
-      (el) => (el as HTMLElement).style.background === RATING_COLORS.critical.bg
+      (el) => (el as HTMLElement).style.background === asRendered(RATING_COLORS.critical.bg)
     );
     expect(critCircle).toBeDefined();
   });
@@ -114,11 +121,11 @@ describe("MethodologyPage — RATING_COLORS tokens", () => {
 describe("MethodologyPage — key principles", () => {
   it("renders High Watermark principle", () => {
     wrap(<MethodologyPage />);
-    expect(screen.getByText(/High Watermark Approach/i)).toBeInTheDocument();
+    expect(screen.getByText("High Watermark Approach:")).toBeInTheDocument();
   });
 
   it("renders Transparent Documentation principle", () => {
     wrap(<MethodologyPage />);
-    expect(screen.getByText(/Transparent Documentation/i)).toBeInTheDocument();
+    expect(screen.getByText("Transparent Documentation:")).toBeInTheDocument();
   });
 });

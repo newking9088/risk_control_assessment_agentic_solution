@@ -100,10 +100,13 @@ function isFullyRated(r: RiskRecord): boolean {
   );
 }
 
+// One shared list. A new one on each render would restart the effects below without end.
+const NO_RISKS: RiskRecord[] = [];
+
 export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
   const qc = useQueryClient();
 
-  const { data: allRisks = [], isLoading } = useQuery<RiskRecord[]>({
+  const { data: allRisks = NO_RISKS, isLoading } = useQuery<RiskRecord[]>({
     queryKey: ["risks", assessmentId],
     queryFn: () => api.get(`/api/v1/assessments/${assessmentId}/risks`).then((r) => r.json()),
   });

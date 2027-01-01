@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed `respond_json` retry-without-format-hint logic; chat errors no longer leak exception text
 - Seed passwords are overridable through environment variables
 
+### Fixed
+- The inherent risk step no longer re-renders without end while risks load or when loading fails
+- The backend image builds again. It no longer loads an embedding model that nothing uses
+- Frontend tests match the current screens
+
 ### Added
 - Full application scaffold: FastAPI backend, React SPA, Better Auth service
 - 7-step assessment wizard (Preparation, Questionnaire, Identify Risks, Inherent Risk, Evaluate Controls, Risk Ratings Summary, Assessment Summary)
