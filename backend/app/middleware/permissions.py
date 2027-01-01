@@ -15,6 +15,9 @@ def require_minimum_role(minimum_role: str):
         user_role = user.get("role", "viewer")
         if ROLE_WEIGHTS.get(user_role, -1) < ROLE_WEIGHTS.get(minimum_role, 999):
             raise ForbiddenError()
+        # Every row belongs to a tenant. Without one there is nothing this person may see.
+        if not user.get("tenantId"):
+            raise ForbiddenError()
         request.state.user = user
         return user
 

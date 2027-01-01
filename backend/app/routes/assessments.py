@@ -1,18 +1,23 @@
+import asyncio
 import json
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.errors import NotFoundError
+from app.infra import files
 from app.infra.db import get_tenant_cursor
 from app.infra.redis_client import get_redis
+from app.middleware.permissions import require_minimum_role
 
 router = APIRouter(prefix="/v1/assessments", tags=["assessments"])
+analyst_gate = Depends(require_minimum_role("analyst"))
 
 _COLLAB_TABLE_EXISTS: bool | None = None
 
@@ -147,7 +152,7 @@ async def list_assessments(
     shared_with_me: bool = Query(False),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     user_id = user.get("id", "")
     has_scope = await _check_scope_cols(tenant_id)
     has_unit = await _check_unit_col(tenant_id)
@@ -216,10 +221,10 @@ async def list_assessments(
     return rows
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[analyst_gate])
 async def create_assessment(body: AssessmentCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     assessment_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -232,7 +237,7 @@ async def create_assessment(body: AssessmentCreate, request: Request):
 @router.get("/{assessment_id}")
 async def get_assessment(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_scope = await _check_scope_cols(tenant_id)
     has_unit = await _check_unit_col(tenant_id)
     has_ratings = await _check_rating_cols(tenant_id)
@@ -276,10 +281,10 @@ async def get_assessment(assessment_id: str, request: Request):
     return row
 
 
-@router.patch("/{assessment_id}")
+@router.patch("/{assessment_id}", dependencies=[analyst_gate])
 async def patch_assessment(assessment_id: str, body: AssessmentPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_scope = await _check_scope_cols(tenant_id)
     has_unit = await _check_unit_col(tenant_id)
     has_ratings = await _check_rating_cols(tenant_id)
@@ -302,6 +307,8 @@ async def patch_assessment(assessment_id: str, body: AssessmentPatch, request: R
 
     if not updates:
         return {"id": assessment_id}
+    if "risk_sources" in updates:  # without this, psycopg sends a list as an SQL array
+        updates["risk_sources"] = Jsonb(updates["risk_sources"])
 
     set_clauses = ", ".join(f"{k} = %s" for k in updates)
     values = list(updates.values()) + [assessment_id]
@@ -314,10 +321,10 @@ async def patch_assessment(assessment_id: str, body: AssessmentPatch, request: R
     return {"id": assessment_id}
 
 
-@router.delete("/{assessment_id}", status_code=204)
+@router.delete("/{assessment_id}", status_code=204, dependencies=[analyst_gate])
 async def delete_assessment(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "UPDATE app.assessments SET status = 'archived', updated_at = NOW() WHERE id = %s",
@@ -331,7 +338,7 @@ async def delete_assessment(assessment_id: str, request: Request):
 @router.get("/{assessment_id}/documents")
 async def list_documents(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_cat = await _check_doc_cat_col(tenant_id)
 
     if has_cat:
@@ -354,12 +361,35 @@ async def list_documents(assessment_id: str, request: Request):
     return rows
 
 
-@router.delete("/{assessment_id}/documents/{doc_id}", status_code=204)
+@router.delete("/{assessment_id}/documents/{doc_id}", status_code=204, dependencies=[analyst_gate])
 async def delete_document(assessment_id: str, doc_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
-            "DELETE FROM app.assessment_documents WHERE id = %s AND assessment_id = %s",
+            "DELETE FROM app.assessment_documents WHERE id = %s AND assessment_id = %s "
+            "RETURNING blob_key",
             (doc_id, assessment_id),
         )
+        row = await cur.fetchone()
+    if row:
+        await asyncio.to_thread(files.delete, row[0])
+
+
+@router.get("/{assessment_id}/documents/{doc_id}/file")
+async def download_document(assessment_id: str, doc_id: str, request: Request):
+    async with get_tenant_cursor(request.state.user["tenantId"]) as cur:
+        await cur.execute(
+            "SELECT filename, mime_type, blob_key FROM app.assessment_documents "
+            "WHERE id = %s AND assessment_id = %s",
+            (doc_id, assessment_id),
+        )
+        row = await cur.fetchone()
+    content = await asyncio.to_thread(files.read, row[2]) if row else None
+    if not row or content is None:
+        raise NotFoundError("document")
+    return Response(
+        content,
+        media_type=row[1],
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(row[0])}"},
+    )

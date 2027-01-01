@@ -5,9 +5,9 @@ import uuid
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.errors import NotFoundError
 from app.infra.db import get_tenant_cursor
 
@@ -22,7 +22,6 @@ class UserCreate(BaseModel):
     email: str
     role: str = "viewer"
     status: str = "active"
-    password: str
 
 
 class UserPatch(BaseModel):
@@ -99,7 +98,7 @@ async def list_users(
     limit: int = Query(50, ge=1, le=200),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     offset = (page - 1) * limit
 
     conditions = ["tenant_id = %s", "deleted_at IS NULL"]
@@ -137,18 +136,15 @@ async def list_users(
 
 @router.post("/users", status_code=201)
 async def create_user(body: UserCreate, request: Request):
-    import hashlib
-
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     user_id = str(uuid.uuid4())
-    pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
-            "INSERT INTO app.users (id, tenant_id, email, name, role, status, password_hash) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            (user_id, tenant_id, body.email, body.name, body.role, body.status, pw_hash),
+            "INSERT INTO app.users (id, tenant_id, email, name, role, status) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (user_id, tenant_id, body.email, body.name, body.role, body.status),
         )
     return {"id": user_id}
 
@@ -156,7 +152,7 @@ async def create_user(body: UserCreate, request: Request):
 @router.patch("/users/{user_id}")
 async def update_user(user_id: str, body: UserPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         return {"id": user_id}
@@ -178,7 +174,7 @@ async def update_user(user_id: str, body: UserPatch, request: Request):
 @router.delete("/users/{user_id}", status_code=204)
 async def delete_user(user_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -196,7 +192,7 @@ async def delete_user(user_id: str, request: Request):
 @router.get("/roles")
 async def list_roles(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
@@ -210,11 +206,13 @@ async def list_roles(request: Request):
 @router.put("/roles/{role}")
 async def update_role(role: str, body: RolePatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         return {"role": role}
 
+    if "capabilities" in updates:
+        updates["capabilities"] = Jsonb(updates["capabilities"])
     set_clauses = ", ".join(f"{k} = %s" for k in updates)
     values = list(updates.values()) + [tenant_id, role]
 
@@ -230,14 +228,14 @@ async def update_role(role: str, body: RolePatch, request: Request):
 @router.post("/roles/reset")
 async def reset_roles(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         for role_name, caps in DEFAULT_CAPABILITIES.items():
             await cur.execute(
                 "UPDATE app.role_configs SET capabilities = %s, updated_at = NOW() "
                 "WHERE tenant_id = %s AND role = %s",
-                (caps, tenant_id, role_name),
+                (Jsonb(caps), tenant_id, role_name),
             )
     return {"reset": True}
 
@@ -252,7 +250,7 @@ async def audit_insights(
     to_date: str | None = Query(None),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     date_extra = ""
     date_params: list = []
@@ -266,11 +264,9 @@ async def audit_insights(
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
             f"SELECT "
-            f"  COUNT(*) FILTER (WHERE event_type = 'login_failed')    AS failed_logins, "
-            f"  COUNT(*) FILTER (WHERE event_type = 'risk_override')   AS risk_overrides, "
+            f"  COUNT(*) FILTER (WHERE event_type IN ('risk_override', 'risk_downgrade')) AS risk_overrides, "
             f"  COUNT(*) FILTER (WHERE event_type = 'risk_downgrade')  AS downgrades, "
-            f"  COALESCE(SUM((detail->>'cost_usd')::numeric) "
-            f"    FILTER (WHERE event_type = 'llm_call'), 0)           AS llm_cost_usd, "
+            f"  COUNT(*) FILTER (WHERE event_type = 'llm_call')        AS model_calls, "
             f"  COUNT(DISTINCT actor_id)                               AS active_users, "
             f"  COUNT(*) FILTER (WHERE event_type = 'assessment_saved') AS assessments_saved "
             f"FROM app.audit_logs WHERE tenant_id = %s{date_extra}",
@@ -307,11 +303,10 @@ async def audit_insights(
         )
 
     return {
-        "failed_logins": int(metrics["failed_logins"] or 0),
         "risk_overrides": risk_overrides,
         "downgrades": downgrades,
         "downgrade_pct": downgrade_pct,
-        "llm_cost_usd": float(metrics["llm_cost_usd"] or 0),
+        "model_calls": int(metrics["model_calls"] or 0),
         "active_users": int(metrics["active_users"] or 0),
         "assessments_saved": int(metrics["assessments_saved"] or 0),
         "top_overriders": top_overriders,
@@ -328,7 +323,7 @@ async def export_audit_logs(
     to_date: str | None = Query(None),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     conditions = ["tenant_id = %s"]
     params: list = [tenant_id]
@@ -396,7 +391,7 @@ async def list_audit_logs(
     limit: int = Query(50, ge=1, le=200),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     offset = (page - 1) * limit
 
     conditions = ["tenant_id = %s"]
@@ -446,7 +441,7 @@ async def list_approvals(
     status: str | None = Query(None),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     conditions = ["a.tenant_id = %s"]
     params: list = [tenant_id]
@@ -472,7 +467,7 @@ async def list_approvals(
 @router.post("/approvals", status_code=201)
 async def create_approval(body: ApprovalCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     approval_id = str(uuid.uuid4())
 
     async with get_tenant_cursor(tenant_id) as cur:
@@ -496,7 +491,7 @@ async def create_approval(body: ApprovalCreate, request: Request):
 @router.patch("/approvals/{approval_id}")
 async def update_approval(approval_id: str, body: ApprovalPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -516,7 +511,7 @@ async def update_approval(approval_id: str, body: ApprovalPatch, request: Reques
 @router.post("/taxonomy")
 async def create_taxonomy(body: TaxonomyCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     taxonomy_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -529,7 +524,7 @@ async def create_taxonomy(body: TaxonomyCreate, request: Request):
 @router.get("/taxonomy")
 async def list_taxonomy(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "SELECT id, name, version, active FROM app.taxonomy_schemas "

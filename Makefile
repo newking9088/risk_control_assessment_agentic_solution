@@ -1,4 +1,7 @@
-.PHONY: install db-up db-down db-schema db-seed db-fresh start stop logs ps test lint fresh help
+.PHONY: demo install db-up db-down db-schema db-seed db-fresh start stop logs ps test lint fresh help
+
+demo:  ## Start the whole platform in Docker, with a sample assessment
+	uv run demo.py
 
 # ── Install ───────────────────────────────────────────────────────────────────
 install:  ## Install all dependencies
@@ -13,32 +16,9 @@ db-up:  ## Start DB and Redis containers
 db-down:  ## Stop and remove containers
 	docker compose down
 
-db-schema:  ## Apply all SQL migrations (001–017) in order via docker exec
-	@echo "Applying migrations..."
-	@for f in \
-	  001_app_schema.sql \
-	  002_auth_schema.sql \
-	  003_seed.sql \
-	  004_control_catalog.sql \
-	  005_taxonomy_evolution.sql \
-	  006_assessment_scope.sql \
-	  007_risk_applicability.sql \
-	  008_unit_id_doc_category.sql \
-	  009_rating_columns.sql \
-	  010_demo_assessments.sql \
-	  011_inherent_risk_dimensions.sql \
-	  012_admin_tables.sql \
-	  013_collaboration_tables.sql \
-	  014_step1_2_tables.sql \
-	  015_admin_user_seed.sql \
-	  016_force_rls.sql \
-	  016_inherent_rating_constraints.sql \
-	  017_tenant_isolation.sql; do \
-	  echo "  → $$f"; \
-	  docker exec rca-db psql -v ON_ERROR_STOP=1 -U adminuser -d appdb -q \
-	    -f /docker-entrypoint-initdb.d/$$f || exit 1; \
-	done
-	@echo "Done."
+db-schema:  ## Apply every SQL file in db_provisioning/db/init, in order
+	@docker exec rca-db sh -c 'set -e; for f in /docker-entrypoint-initdb.d/*.sql; do \
+	  echo "  $$f"; psql -v ON_ERROR_STOP=1 -U adminuser -d appdb -q -f "$$f"; done'
 
 db-seed:  ## Seed demo users via auth-service (analyst / lead / viewer / admin)
 	cd auth-service && npm run seed

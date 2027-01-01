@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from psycopg.rows import dict_row
 
+from app.errors import MissingStepError
 from app.infra.db import get_tenant_cursor
 from app.services.ao_overview import generate_ao_overview
 from app.services.ao_profile import extract_ao_profile
@@ -66,6 +67,13 @@ async def get_ao_snapshot(assessment_id: str, tenant_id: str) -> dict | None:
             (assessment_id,),
         )
         return await cur.fetchone()
+
+
+async def get_unit_name(assessment_id: str, tenant_id: str) -> str:
+    async with get_tenant_cursor(tenant_id) as cur:
+        await cur.execute("SELECT title FROM app.assessments WHERE id = %s", (assessment_id,))
+        row = await cur.fetchone()
+    return row[0] if row else "this assessment unit"
 
 
 async def save_ao_snapshot(
@@ -122,7 +130,7 @@ async def run_ao_phases(
     # Phase 1 ─ retrieve chunks
     chunks = await select_ao_chunks(assessment_id, tenant_id, top_k=6)
     if not chunks:
-        raise ValueError(
+        raise MissingStepError(
             "No documents found for this assessment. "
             "Upload an AU description before generating the overview."
         )

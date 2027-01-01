@@ -1,15 +1,21 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
+from app.audit import AuditMiddleware
 from app.config.settings import get_settings
-from app.errors import AppError, app_error_handler, generic_error_handler
+from app.errors import (
+    AppError,
+    MissingStepError,
+    app_error_handler,
+    generic_error_handler,
+    missing_step_handler,
+)
 from app.infra.db import close_db_pool, init_db_pool
 from app.infra.redis_client import close_redis, init_redis
+from app.limits import limit_requests
 from app.middleware.permissions import require_minimum_role
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.routes import (
@@ -32,7 +38,7 @@ from app.routes import settings as settings_route
 from app.routes.risks import agent_router
 
 settings = get_settings()
-limiter = Limiter(key_func=get_remote_address, default_limits=[settings.rate_limit_default])
+logging.basicConfig(level=settings.log_level)
 
 
 @asynccontextmanager
@@ -46,13 +52,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="RCA Platform API",
-    version="1.0.0",
-    docs_url="/docs" if settings.enable_docs else None,
-    redoc_url="/redoc" if settings.enable_docs else None,
+    version="0.1.0",
+    docs_url="/api/docs" if settings.enable_docs else None,
+    openapi_url="/api/openapi.json" if settings.enable_docs else None,
+    redoc_url=None,
     lifespan=lifespan,
+    dependencies=[Depends(limit_requests)],
 )
 
 # ── Middleware (last-added runs first) ────────────────────────
+app.add_middleware(AuditMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -62,12 +71,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Rate limiter ──────────────────────────────────────────────
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
-
 # ── Error handlers ────────────────────────────────────────────
 app.add_exception_handler(AppError, app_error_handler)  # type: ignore[arg-type]
+app.add_exception_handler(MissingStepError, missing_step_handler)  # type: ignore[arg-type]
 app.add_exception_handler(Exception, generic_error_handler)
 
 # ── Routers ───────────────────────────────────────────────────

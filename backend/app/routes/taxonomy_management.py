@@ -9,7 +9,6 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.infra.db import get_tenant_cursor
 from app.middleware.permissions import require_minimum_role
 
@@ -240,7 +239,7 @@ async def _check_new_cols(tenant_id: str) -> bool:
 @router.get("")
 async def list_taxonomies(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_new = await _check_new_cols(tenant_id)
 
     if has_new:
@@ -277,7 +276,7 @@ async def list_taxonomies(request: Request):
 @router.post("", status_code=201, dependencies=[analyst_gate])
 async def create_taxonomy(body: TaxonomyCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     tax_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -292,7 +291,7 @@ async def create_taxonomy(body: TaxonomyCreate, request: Request):
 @router.get("/{taxonomy_id}")
 async def get_taxonomy(taxonomy_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_new = await _check_new_cols(tenant_id)
 
     if has_new:
@@ -336,7 +335,7 @@ async def get_taxonomy(taxonomy_id: str, request: Request):
 @router.patch("/{taxonomy_id}", dependencies=[lead_gate])
 async def patch_taxonomy(taxonomy_id: str, body: TaxonomyPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         return {"id": taxonomy_id}
@@ -356,7 +355,7 @@ async def patch_taxonomy(taxonomy_id: str, body: TaxonomyPatch, request: Request
 @router.delete("/{taxonomy_id}", status_code=204, dependencies=[lead_gate])
 async def delete_taxonomy(taxonomy_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "DELETE FROM app.taxonomy_schemas WHERE id = %s AND tenant_id = %s",
@@ -367,7 +366,7 @@ async def delete_taxonomy(taxonomy_id: str, request: Request):
 @router.post("/{taxonomy_id}/upload", dependencies=[analyst_gate])
 async def upload_taxonomy_file(taxonomy_id: str, request: Request, file: UploadFile = File(...)):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     content = await file.read()
     sha256 = hashlib.sha256(content).hexdigest()
@@ -415,7 +414,7 @@ async def upload_taxonomy_file(taxonomy_id: str, request: Request, file: UploadF
 @router.patch("/{taxonomy_id}/items", dependencies=[analyst_gate])
 async def patch_taxonomy_items(taxonomy_id: str, body: ItemsPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
@@ -461,7 +460,7 @@ async def patch_taxonomy_items(taxonomy_id: str, body: ItemsPatch, request: Requ
 @router.get("/{taxonomy_id}/export")
 async def export_taxonomy(taxonomy_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(

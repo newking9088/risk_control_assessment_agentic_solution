@@ -1,18 +1,18 @@
-import asyncio
 import json
 import uuid
 
-from fastapi import APIRouter, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Request
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.errors import NotFoundError
 from app.infra.db import get_tenant_cursor
+from app.infra.live import live_updates
 from app.infra.redis_client import get_redis
+from app.middleware.permissions import require_minimum_role
 
 router = APIRouter(prefix="/v1/assessments", tags=["collaborators"])
+analyst_gate = Depends(require_minimum_role("analyst"))
 
 
 class CollaboratorAdd(BaseModel):
@@ -36,7 +36,7 @@ class HeartbeatBody(BaseModel):
 @router.get("/{assessment_id}/collaborators")
 async def list_collaborators(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
@@ -48,10 +48,10 @@ async def list_collaborators(assessment_id: str, request: Request):
         return await cur.fetchall()
 
 
-@router.post("/{assessment_id}/collaborators", status_code=201)
+@router.post("/{assessment_id}/collaborators", status_code=201, dependencies=[analyst_gate])
 async def add_collaborator(assessment_id: str, body: CollaboratorAdd, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     collab_id = str(uuid.uuid4())
     notif_id = str(uuid.uuid4())
 
@@ -108,12 +108,12 @@ async def add_collaborator(assessment_id: str, body: CollaboratorAdd, request: R
     return {"id": collab_id}
 
 
-@router.patch("/{assessment_id}/collaborators/{collab_id}")
+@router.patch("/{assessment_id}/collaborators/{collab_id}", dependencies=[analyst_gate])
 async def update_collaborator(
     assessment_id: str, collab_id: str, body: CollaboratorPatch, request: Request
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -126,10 +126,12 @@ async def update_collaborator(
     return {"id": collab_id}
 
 
-@router.delete("/{assessment_id}/collaborators/{collab_id}", status_code=204)
+@router.delete(
+    "/{assessment_id}/collaborators/{collab_id}", status_code=204, dependencies=[analyst_gate]
+)
 async def remove_collaborator(assessment_id: str, collab_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -146,7 +148,7 @@ async def remove_collaborator(assessment_id: str, collab_id: str, request: Reque
 @router.get("/{assessment_id}/presence")
 async def list_presence(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     stale_cutoff = "NOW() - INTERVAL '5 minutes'"
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
@@ -166,7 +168,7 @@ async def list_presence(assessment_id: str, request: Request):
 @router.post("/{assessment_id}/presence")
 async def heartbeat(assessment_id: str, body: HeartbeatBody, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     user_id = user.get("id", "anon")
     display_name = body.display_name or user.get("email", "Anonymous")
     stale_cutoff = "NOW() - INTERVAL '5 minutes'"
@@ -198,41 +200,9 @@ async def heartbeat(assessment_id: str, body: HeartbeatBody, request: Request):
 
 @router.get("/{assessment_id}/events")
 async def assessment_events(assessment_id: str, request: Request):
-    async def generator():
-        r = get_redis()
-        pubsub = r.pubsub()
-        channel = f"assessments:{assessment_id}:events"
-        await pubsub.subscribe(channel)
-        try:
-            yield f"data: {json.dumps({'type': 'connected', 'assessment_id': assessment_id})}\n\n"
-            while True:
-                if await request.is_disconnected():
-                    break
-                msg = await asyncio.wait_for(
-                    pubsub.get_message(ignore_subscribe_messages=True),
-                    timeout=15.0,
-                )
-                if msg and msg.get("type") == "message":
-                    yield f"data: {msg['data']}\n\n"
-                else:
-                    yield f"data: {json.dumps({'type': 'heartbeat'})}\n\n"
-        except (TimeoutError, GeneratorExit):
-            pass
-        except Exception:
-            pass
-        finally:
-            try:
-                await pubsub.unsubscribe(channel)
-                await pubsub.aclose()
-            except Exception:
-                pass
-
-    return StreamingResponse(
-        generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
+    # Redis knows nothing about tenants, so check here that this one is the person's own.
+    async with get_tenant_cursor(request.state.user["tenantId"]) as cur:
+        await cur.execute("SELECT 1 FROM app.assessments WHERE id = %s", (assessment_id,))
+        if not await cur.fetchone():
+            raise NotFoundError("assessment")
+    return live_updates(request, f"assessments:{assessment_id}:events")

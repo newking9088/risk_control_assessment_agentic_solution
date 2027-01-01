@@ -63,6 +63,8 @@ def respond_json(
 
     Callers treat ``{}`` as "no usable answer" and fall back to conservative defaults.
     """
+    if not settings.openai_api_key:
+        return {}
     model = model or settings.openai_model
     kwargs: dict = dict(
         model=model,

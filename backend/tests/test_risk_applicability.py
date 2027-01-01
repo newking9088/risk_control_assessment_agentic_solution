@@ -282,6 +282,9 @@ class TestProcessApplicability:
                 "app.services.risk_applicability.select_ao_chunks", new=AsyncMock(return_value=[])
             ),
             patch(
+                "app.services.risk_applicability.get_unit_name", new=AsyncMock(return_value="Unit")
+            ),
+            patch(
                 "app.services.risk_applicability.get_qa_profile", new=AsyncMock(return_value=None)
             ),
         ):
@@ -313,6 +316,9 @@ class TestProcessApplicability:
             ),
             patch(
                 "app.services.risk_applicability.select_ao_chunks", new=AsyncMock(return_value=[])
+            ),
+            patch(
+                "app.services.risk_applicability.get_unit_name", new=AsyncMock(return_value="Unit")
             ),
             patch(
                 "app.services.risk_applicability.get_qa_profile",

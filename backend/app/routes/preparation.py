@@ -12,8 +12,8 @@ import logging
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.infra.db import get_tenant_cursor
+from app.limits import model_limit
 from app.services.orchestration import get_ao_snapshot, run_ao_phases
 
 logger = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/v1/assessments", tags=["preparation"])
 
 
 def _tenant(request: Request) -> str:
-    return request.state.user.get("tenantId", DEFAULT_TENANT_ID)
+    return request.state.user["tenantId"]
 
 
 # ── POST /ao-overview ─────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ class OverviewParams(BaseModel):
     force: bool = False
 
 
-@router.post("/{assessment_id}/ao-overview")
+@router.post("/{assessment_id}/ao-overview", dependencies=model_limit)
 async def generate_overview(
     assessment_id: str,
     request: Request,

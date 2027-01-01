@@ -4,7 +4,6 @@ from fastapi import APIRouter, Request
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.infra.db import get_tenant_cursor
 
 router = APIRouter(prefix="/v1/assessments", tags=["controls"])
@@ -34,7 +33,7 @@ class ControlPatch(BaseModel):
 @router.get("/{assessment_id}/controls")
 async def list_controls(assessment_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
             """SELECT id, assessment_id, risk_id, name, control_ref, type, is_key, description,
@@ -49,7 +48,7 @@ async def list_controls(assessment_id: str, request: Request):
 @router.post("/{assessment_id}/controls", status_code=201)
 async def create_control(assessment_id: str, body: ControlCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     control_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -72,7 +71,7 @@ async def create_control(assessment_id: str, body: ControlCreate, request: Reque
 @router.patch("/{assessment_id}/controls/{control_id}")
 async def patch_control(assessment_id: str, control_id: str, body: ControlPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         return {"id": control_id}
@@ -89,7 +88,7 @@ async def patch_control(assessment_id: str, control_id: str, body: ControlPatch,
 @router.delete("/{assessment_id}/controls/{control_id}", status_code=204)
 async def delete_control(assessment_id: str, control_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "DELETE FROM app.assessment_controls WHERE id = %s AND assessment_id = %s",

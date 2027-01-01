@@ -5,14 +5,16 @@ Pass 1: answer all mandatory AUP questions using the AU profile + document evide
 Pass 2: answer triggered situational FRE questions based on Pass-1 yes answers.
 
 Uses evidence-tiered consumption rules (from the spec):
-  1. Profile explicitly lists relevant items  → Yes  (assumed, grounded)
+  1. Profile explicitly lists relevant items  → Yes  (grounded)
   2. Profile empty, vague doc references     → Yes  (assumed, conflict_flagged)
   3. Profile explicitly lists NOT-x          → No   (conservative)
   4. Profile and document both silent        → Yes  (RCSA conservative default — assume exposure exists)
 """
 
+import asyncio
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 from typing import TypedDict
@@ -20,9 +22,11 @@ from typing import TypedDict
 import yaml
 from psycopg.rows import dict_row
 
+from app.errors import MissingStepError, ModelUnavailableError
 from app.infra.db import get_tenant_cursor
 from app.llm_client import respond_json
 from app.services.orchestration import get_ao_snapshot, select_ao_chunks
+from app.services.parallel import MODEL_CALLS
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +35,9 @@ _BATCH_SIZE = 20  # questions per LLM call
 
 CONSUMPTION_RULES = (
     "EVIDENCE-TIERED CONSUMPTION RULES:\n"
-    "1. Profile EXPLICITLY lists relevant items → answer Yes (assumed=true, grounded)\n"
+    "1. Profile EXPLICITLY lists relevant items → answer Yes (assumed=false, grounded)\n"
     "2. Profile empty but vague doc references exist → answer Yes (assumed=true, conflict_flagged=true)\n"
-    "3. Profile explicitly lists NOT-x or operations_not_performed → answer No (conservative)\n"
+    "3. Profile explicitly lists NOT-x or operations_not_performed → answer No (assumed=false)\n"
     "4. Profile and document both silent, no negation → answer Yes (assumed=true) "
     'with reason="No evidence found; conservative default for RCSA".\n'
 )
@@ -154,13 +158,25 @@ def _answer_batch(
     return []
 
 
+# Used when the model skips a question or gives an answer that is not yes or no. A false
+# "no" hides a risk, and a false "yes" costs a person one check.
+NO_ANSWER = {
+    "answer": "yes",
+    "assumed": True,
+    "conflict_flagged": True,
+    "reason": "The model gave no usable answer. Counted as yes until a person checks it.",
+}
+
+
 def _normalise_response(resp: dict, q: QuestionDef) -> dict:
+    if str(resp.get("answer", "")).strip().lower() not in ("yes", "no"):
+        resp = NO_ANSWER
     return {
         "question_id": q["id"],
         "question_text": q["text"],
         "question_type": "mandatory" if q["id"].startswith("AUP") else "situational",
         "category": q["category"],
-        "answer": str(resp.get("answer", "no")).lower(),
+        "answer": str(resp["answer"]).strip().lower(),
         "assumed": bool(resp.get("assumed", True)),
         "conflict_flagged": bool(resp.get("conflict_flagged", False)),
         "evidence": str(resp.get("evidence", "")),
@@ -178,20 +194,24 @@ def _answer_questions(
     """Answer *questions* in batches; return list of normalised response dicts."""
     q_map = {q["id"]: q for q in questions}
     responses: list[dict] = []
+    batches = _batch_questions(questions)
 
-    for batch in _batch_questions(questions):
-        raw_responses = _answer_batch(batch, profile_text, ao_summary, doc_text)
+    with ThreadPoolExecutor(max_workers=MODEL_CALLS) as pool:
+        answers = pool.map(
+            lambda batch: _answer_batch(batch, profile_text, ao_summary, doc_text), batches
+        )
+
+    for batch, raw_responses in zip(batches, answers, strict=True):
         answered_ids = set()
         for resp in raw_responses:
-            qid = resp.get("question_id", "")
-            if qid in q_map:
+            qid = resp.get("question_id", "") if isinstance(resp, dict) else ""
+            if qid in q_map and qid not in answered_ids:
                 responses.append(_normalise_response(resp, q_map[qid]))
                 answered_ids.add(qid)
 
-        # Fallback for questions the LLM omitted
         for q in batch:
             if q["id"] not in answered_ids:
-                responses.append(_normalise_response({"answer": "no"}, q))
+                responses.append(_normalise_response({}, q))
 
     return responses
 
@@ -211,7 +231,7 @@ def _get_triggered_situational(
                 triggered_ids.update(qdef.get("triggers_if_yes", []))
 
     sit_map = {q["id"]: q for q in all_situational}
-    return [sit_map[qid] for qid in triggered_ids if qid in sit_map]
+    return [sit_map[qid] for qid in sorted(triggered_ids) if qid in sit_map]
 
 
 def _build_exposure_categories(all_responses: list[dict]) -> dict[str, list[str]]:
@@ -282,7 +302,7 @@ async def run_qa_engine(assessment_id: str, tenant_id: str) -> dict:
     """
     snapshot = await get_ao_snapshot(assessment_id, tenant_id)
     if not snapshot:
-        raise ValueError(
+        raise MissingStepError(
             "AO snapshot not found. Run POST /ao-overview first to generate the assessment overview."
         )
 
@@ -298,13 +318,19 @@ async def run_qa_engine(assessment_id: str, tenant_id: str) -> dict:
     situational_all = qs["situational"]
 
     # Pass 1 — mandatory AUP questions
-    mandatory_responses = _answer_questions(mandatory_qs, profile_text, ao_summary, doc_text)
+    mandatory_responses = await asyncio.to_thread(
+        _answer_questions, mandatory_qs, profile_text, ao_summary, doc_text
+    )
+    if all(r["reason"] == NO_ANSWER["reason"] for r in mandatory_responses):
+        raise ModelUnavailableError()
 
     # Pass 2 — situational FRE questions triggered by mandatory Yes answers
     triggered_qs = _get_triggered_situational(mandatory_responses, situational_all)
     situational_responses: list[dict] = []
     if triggered_qs:
-        situational_responses = _answer_questions(triggered_qs, profile_text, ao_summary, doc_text)
+        situational_responses = await asyncio.to_thread(
+            _answer_questions, triggered_qs, profile_text, ao_summary, doc_text
+        )
 
     all_responses = mandatory_responses + situational_responses
 

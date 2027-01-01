@@ -15,9 +15,11 @@ import logging
 
 from psycopg.rows import dict_row
 
+from app.errors import MissingStepError
 from app.infra.db import get_tenant_cursor
 from app.llm_client import respond_json
-from app.services.orchestration import get_ao_snapshot, select_ao_chunks
+from app.services.orchestration import get_ao_snapshot, get_unit_name, select_ao_chunks
+from app.services.parallel import run_all
 from app.services.qa_engine import get_qa_profile
 
 logger = logging.getLogger(__name__)
@@ -333,20 +335,20 @@ async def process_applicability(assessment_id: str, tenant_id: str) -> dict:
     """
     snapshot = await get_ao_snapshot(assessment_id, tenant_id)
     if not snapshot:
-        raise ValueError(
+        raise MissingStepError(
             "AO snapshot not found. Run POST /ao-overview first to generate the assessment overview."
         )
 
     profile_text = _profile_to_text(snapshot.get("operational_profile") or {})
     ao_summary = snapshot.get("ao_summary") or ""
-    au_name = snapshot.get("au_name") or assessment_id
+    au_name = await get_unit_name(assessment_id, tenant_id)
 
     chunks = await select_ao_chunks(assessment_id, tenant_id, top_k=6)
     doc_text = "\n\n-----\n\n".join(chunks) if chunks else ""
 
     qa_profile = await get_qa_profile(assessment_id, tenant_id)
     if not qa_profile:
-        raise ValueError(
+        raise MissingStepError(
             "QA profile not found. Run POST /qa-run first to generate questionnaire answers."
         )
 
@@ -367,10 +369,9 @@ async def process_applicability(assessment_id: str, tenant_id: str) -> dict:
     not_applicable_count = 0
     review_count = 0
 
-    for risk in risks:
-        risk_dict = dict(risk)
+    def judge(risk: dict) -> tuple[dict, str]:
         result = evaluate_risk_applicability(
-            risk_dict,
+            risk,
             profile_text,
             ao_summary,
             doc_text,
@@ -378,21 +379,23 @@ async def process_applicability(assessment_id: str, tenant_id: str) -> dict:
             qa_rationale,
             all_responses,
         )
-
-        relevant_cats = _get_relevant_cats(risk_dict)
-        confidence, label, source = compute_confidence(
-            result["applicable"],
-            relevant_cats,
-            all_responses,
-        )
-
         statement = generate_risk_statement(
-            risk_dict,
+            risk,
             au_name,
             result["applicable"],
             profile_text=profile_text,
             ao_summary=ao_summary,
             evidence=result.get("evidence", ""),
+        )
+        return result, statement
+
+    results = await run_all(judge, risks)
+
+    for risk_dict, (result, statement) in zip(risks, results, strict=True):
+        confidence, label, source = compute_confidence(
+            result["applicable"],
+            _get_relevant_cats(risk_dict),
+            all_responses,
         )
 
         if result["applicable"]:

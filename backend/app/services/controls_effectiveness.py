@@ -4,7 +4,8 @@ Step 5 – AI-driven controls effectiveness evaluation.
 For every control linked to a risk the LLM scores:
   - design_effectiveness    (INT 1-3 → stored in assessment_controls)
   - operating_effectiveness (INT 1-3 → stored in assessment_controls)
-  - overall_effectiveness   (TEXT label → stored in assessment_controls)
+
+Code sets overall_effectiveness to the weaker of the two.
 
 Per-risk CE = worst (minimum) overall_effectiveness across all mapped controls.
 """
@@ -15,6 +16,7 @@ from psycopg.rows import dict_row
 
 from app.infra.db import get_tenant_cursor
 from app.llm_client import respond_json
+from app.services.parallel import run_all
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +35,10 @@ operating effectiveness (is it consistently executed?) on a 3-point scale:
 - Moderately Effective: Control has gaps but provides partial coverage
 - Ineffective:         Control is poorly designed/not consistently executed
 
-overall_effectiveness should reflect the weaker of design and operating scores.
-
 Return STRICT JSON (no markdown):
 {
   "design_effectiveness":    "Effective|Moderately Effective|Ineffective",
   "operating_effectiveness": "Effective|Moderately Effective|Ineffective",
-  "overall_effectiveness":   "Effective|Moderately Effective|Ineffective",
   "rationale":               "1-2 sentences explaining the assessment"
 }
 """
@@ -69,6 +68,11 @@ def _normalize_eff(raw: str | None) -> str:
     return "Moderately Effective"
 
 
+def weaker(design: str, operating: str) -> str:
+    """A control is only as good as its weaker side."""
+    return min(design, operating, key=EFF_SCORE.__getitem__)
+
+
 def evaluate_control(control: dict, risk: dict, au_summary: str) -> dict:
     """Call LLM to score one control; return normalised effectiveness dict."""
     user_content = _CE_USER.format(
@@ -85,7 +89,7 @@ def evaluate_control(control: dict, risk: dict, au_summary: str) -> dict:
 
     design = _normalize_eff(raw.get("design_effectiveness"))
     operating = _normalize_eff(raw.get("operating_effectiveness"))
-    overall = _normalize_eff(raw.get("overall_effectiveness"))
+    overall = weaker(design, operating)
 
     return {
         "design_effectiveness": design,
@@ -99,18 +103,12 @@ def evaluate_control(control: dict, risk: dict, au_summary: str) -> dict:
 
 
 def aggregate_risk_ce(controls_for_risk: list[dict]) -> str | None:
-    """Return worst (minimum score) overall_effectiveness label across controls.
+    """Return worst (minimum score) overall_effectiveness label across rated controls.
 
-    Returns None when no controls are mapped to the risk.
+    Returns None when no control for the risk has a rating.
     """
-    if not controls_for_risk:
-        return None
-    scores = [EFF_SCORE.get(c.get("overall_effectiveness", ""), 0) for c in controls_for_risk]
-    worst_score = min(scores, default=0)
-    for label, score in EFF_SCORE.items():
-        if score == worst_score:
-            return label
-    return None
+    labels = [c.get("overall_effectiveness") or "" for c in controls_for_risk]
+    return min((x for x in labels if x in EFF_SCORE), key=EFF_SCORE.__getitem__, default=None)
 
 
 # ── Orchestration ─────────────────────────────────────────────────────────────
@@ -136,14 +134,14 @@ async def evaluate_all_controls(assessment_id: str, tenant_id: str) -> dict:
         )
         controls = await cur.fetchall()
 
+    def score(ctrl: dict) -> dict:
+        risk = {"name": ctrl.get("risk_name"), "description": ctrl.get("risk_description")}
+        return evaluate_control(ctrl, risk, au_summary)
+
+    results = await run_all(score, controls)
+
     scored = 0
-    for ctrl in controls:
-        ctrl_dict = dict(ctrl)
-        risk_ctx = {
-            "name": ctrl_dict.get("risk_name", ""),
-            "description": ctrl_dict.get("risk_description", ""),
-        }
-        result = evaluate_control(ctrl_dict, risk_ctx, au_summary)
+    for ctrl_dict, result in zip(controls, results, strict=True):
 
         async with get_tenant_cursor(tenant_id) as cur:
             await cur.execute(

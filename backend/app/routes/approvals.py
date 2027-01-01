@@ -3,7 +3,6 @@ import uuid
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.errors import NotFoundError
 from app.infra.db import get_tenant_cursor
 
@@ -18,7 +17,7 @@ class ApprovalRequest(BaseModel):
 @router.post("")
 async def request_approval(body: ApprovalRequest, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     approval_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -32,7 +31,7 @@ async def request_approval(body: ApprovalRequest, request: Request):
 @router.post("/{approval_id}/approve")
 async def approve(approval_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "UPDATE app.approval_requests SET status = 'approved', approved_by = %s "

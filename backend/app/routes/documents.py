@@ -7,10 +7,10 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
 from app.config.constants import (
     ALLOWED_MIME_TYPES,
-    DEFAULT_TENANT_ID,
     MAGIC_BYTES,
     MAX_FILE_SIZE_BYTES,
 )
+from app.infra import files
 from app.infra.db import get_tenant_cursor
 from app.services.chunker import chunk_text
 from app.services.document_parser import extract_text
@@ -121,9 +121,9 @@ async def upload_document(
         raise HTTPException(413, "File too large (max 50 MB)")
 
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     doc_id = str(uuid.uuid4())
-    blob_key = f"{tenant_id}/{assessment_id}/{doc_id}/{file.filename}"
+    blob_key = f"{tenant_id}/{doc_id}"
     has_cat = await _check_cat_col(tenant_id)
 
     async with get_tenant_cursor(tenant_id) as cur:
@@ -159,6 +159,9 @@ async def upload_document(
                 ),
             )
 
+        # Still inside the transaction, so a file that can't be saved leaves no row behind.
+        await asyncio.to_thread(files.save, blob_key, content)
+
     # Extract text and store chunks (non-blocking; errors are logged, not raised)
     chunk_count = 0
     if await _check_chunks_table(tenant_id):
@@ -177,7 +180,6 @@ async def upload_document(
 
     return {
         "document_id": doc_id,
-        "blob_key": blob_key,
         "size": len(content),
         "chunks_stored": chunk_count,
     }

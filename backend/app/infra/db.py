@@ -3,11 +3,15 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import psycopg
+from psycopg.types.json import JsonbDumper
 from psycopg_pool import AsyncConnectionPool
 
 from app.config.settings import get_settings
 
 settings = get_settings()
+
+# psycopg refuses a plain dict unless it is told how to write one.
+psycopg.adapters.register_dumper(dict, JsonbDumper)
 _pool: AsyncConnectionPool | None = None
 
 

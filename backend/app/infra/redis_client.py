@@ -20,11 +20,3 @@ def get_redis() -> aioredis.Redis:
     if not _redis:
         raise RuntimeError("Redis not initialised")
     return _redis
-
-
-async def publish_event(session_id: str, event_type: str, **data) -> None:
-    r = get_redis()
-    import json
-
-    payload = json.dumps({"type": event_type, **data})
-    await r.publish(f"sse:{session_id}", payload)

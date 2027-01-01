@@ -6,6 +6,10 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
+# One client makes every request here. test_too_many_requests_are_refused sets its own limit.
+os.environ.setdefault("RATE_LIMIT_DEFAULT", "10000/minute")
+os.environ.setdefault("RATE_LIMIT_LLM", "10000/minute")
+
 # psycopg's async mode cannot run on Windows' default ProactorEventLoop.
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())

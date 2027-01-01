@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
+from app.config.settings import get_settings as get_app_settings
 from app.infra.db import get_tenant_cursor
+from app.middleware.permissions import require_minimum_role
 
 router = APIRouter(prefix="/v1/settings", tags=["settings"])
+lead_gate = Depends(require_minimum_role("delivery_lead"))
 
 DEFAULT_SETTINGS = {
     "risk_framework": "standard",
@@ -37,22 +39,21 @@ class SettingsUpsert(BaseModel):
 @router.get("")
 async def get_settings(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "SELECT settings FROM app.tenant_settings WHERE tenant_id = %s",
             (tenant_id,),
         )
         row = await cur.fetchone()
-    if not row:
-        return DEFAULT_SETTINGS
-    return {**DEFAULT_SETTINGS, **row[0]}
+    saved = row[0] if row else {}
+    return {**DEFAULT_SETTINGS, **saved, "demo_mode": get_app_settings().demo_mode}
 
 
-@router.post("")
+@router.post("", dependencies=[lead_gate])
 async def upsert_settings(body: SettingsUpsert, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             """
@@ -67,15 +68,15 @@ async def upsert_settings(body: SettingsUpsert, request: Request):
     return {"ok": True}
 
 
-@router.post("/clear-cache")
+@router.post("/clear-cache", dependencies=[lead_gate])
 async def clear_cache(request: Request):
     return {"ok": True}
 
 
-@router.post("/reset")
+@router.post("/reset", dependencies=[lead_gate])
 async def reset_workspace(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "DELETE FROM app.tenant_settings WHERE tenant_id = %s",
@@ -84,10 +85,10 @@ async def reset_workspace(request: Request):
     return {"ok": True}
 
 
-@router.post("/reset-defaults")
+@router.post("/reset-defaults", dependencies=[lead_gate])
 async def reset_defaults(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             """

@@ -17,6 +17,8 @@ export const auth = betterAuth({
     .filter(Boolean),
   emailAndPassword: {
     enabled: true,
+    // People are added by an administrator, never by themselves. See seed.ts.
+    disableSignUp: true,
     requireEmailVerification: false,
   },
   session: {
@@ -34,8 +36,10 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      role:     { type: "string", defaultValue: "analyst", required: false },
-      tenantId: { type: "string", required: false },
+      // input: false stops a request from setting these. Without it, anyone who can
+      // edit a profile could make themselves an administrator of any tenant.
+      role:     { type: "string", defaultValue: "viewer", required: false, input: false },
+      tenantId: { type: "string", required: false, input: false },
     },
   },
 });

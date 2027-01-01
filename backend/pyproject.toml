@@ -7,7 +7,7 @@ packages = ["app"]
 
 [project]
 name = "rca-backend"
-version = "1.0.0"
+version = "0.1.0"
 description = "AI-Driven Risk & Control Assessment — Backend API"
 requires-python = ">=3.13"
 dependencies = [
@@ -19,7 +19,6 @@ dependencies = [
     "pydantic-settings>=2.6",
     # Database
     "psycopg[binary,pool]>=3.2",
-    "pgvector>=0.3",
     # Cache
     "redis>=5.2",
     # Auth
@@ -28,23 +27,14 @@ dependencies = [
     "openai>=1.56",
     # Document ingestion
     "pdfplumber>=0.11",
-    "pymupdf>=1.24",
     "python-docx>=1.1",
     "openpyxl>=3.1",
-    "pandas>=2.2",
-    "pytesseract>=0.3",
-    "Pillow>=11",
     # Security
-    "slowapi>=0.1",
+    "limits>=4",
     "bleach>=6.2",
     "python-multipart>=0.0.18",
     # Observability
     "prometheus-fastapi-instrumentator>=7",
-    "python-json-logger>=3",
-    # Utilities
-    "python-dotenv>=1.0",
-    "boto3>=1.35",
-    "azure-storage-blob>=12.23",
 ]
 
 [project.optional-dependencies]

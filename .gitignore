@@ -42,3 +42,15 @@ Thumbs.db
 
 # uv
 
+
+# Uploaded files
+backend/data/
+
+# Screenshots for the docs
+!docs/images/*.png
+
+# Local assistant files
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json

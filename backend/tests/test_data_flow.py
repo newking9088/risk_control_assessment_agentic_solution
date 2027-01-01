@@ -237,6 +237,9 @@ class TestStep2ToStep3:
                 "app.services.risk_applicability.select_ao_chunks", new=AsyncMock(return_value=[])
             ),
             patch(
+                "app.services.risk_applicability.get_unit_name", new=AsyncMock(return_value="Unit")
+            ),
+            patch(
                 "app.services.risk_applicability.get_qa_profile", new=AsyncMock(return_value=None)
             ),
             patch("app.services.risk_applicability.get_tenant_cursor", side_effect=_ctx(cur)),
@@ -262,6 +265,9 @@ class TestStep2ToStep3:
             ),
             patch(
                 "app.services.risk_applicability.select_ao_chunks", new=AsyncMock(return_value=[])
+            ),
+            patch(
+                "app.services.risk_applicability.get_unit_name", new=AsyncMock(return_value="Unit")
             ),
             patch(
                 "app.services.risk_applicability.get_qa_profile",
@@ -304,7 +310,7 @@ class TestStep3ToStep4:
             patch(
                 "app.services.inherent_risk.get_ao_snapshot", new=AsyncMock(return_value=_SNAPSHOT)
             ),
-            patch("app.services.inherent_risk.select_ao_chunks", new=AsyncMock(return_value=[])),
+            patch("app.services.inherent_risk.get_unit_name", new=AsyncMock(return_value="Unit")),
             patch(
                 "app.services.inherent_risk.get_qa_profile", new=AsyncMock(return_value=_QA_PROFILE)
             ),
@@ -331,7 +337,7 @@ class TestStep3ToStep4:
             patch(
                 "app.services.inherent_risk.get_ao_snapshot", new=AsyncMock(return_value=_SNAPSHOT)
             ),
-            patch("app.services.inherent_risk.select_ao_chunks", new=AsyncMock(return_value=[])),
+            patch("app.services.inherent_risk.get_unit_name", new=AsyncMock(return_value="Unit")),
             patch(
                 "app.services.inherent_risk.get_qa_profile", new=AsyncMock(return_value=_QA_PROFILE)
             ),
@@ -376,7 +382,7 @@ class TestStep3ToStep4:
             patch(
                 "app.services.inherent_risk.get_ao_snapshot", new=AsyncMock(return_value=_SNAPSHOT)
             ),
-            patch("app.services.inherent_risk.select_ao_chunks", new=AsyncMock(return_value=[])),
+            patch("app.services.inherent_risk.get_unit_name", new=AsyncMock(return_value="Unit")),
             patch(
                 "app.services.inherent_risk.get_qa_profile", new=AsyncMock(return_value=_QA_PROFILE)
             ),
@@ -666,7 +672,7 @@ class TestEndToEndPipeline:
             patch(
                 "app.services.inherent_risk.get_ao_snapshot", new=AsyncMock(return_value=_SNAPSHOT)
             ),
-            patch("app.services.inherent_risk.select_ao_chunks", new=AsyncMock(return_value=[])),
+            patch("app.services.inherent_risk.get_unit_name", new=AsyncMock(return_value="Unit")),
             patch(
                 "app.services.inherent_risk.get_qa_profile", new=AsyncMock(return_value=_QA_PROFILE)
             ),

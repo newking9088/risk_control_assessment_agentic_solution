@@ -6,9 +6,9 @@ import openpyxl
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
 from app.infra.db import get_tenant_cursor
 from app.middleware.permissions import require_minimum_role
 
@@ -102,7 +102,7 @@ async def list_controls(
     page_size: int = 20,
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     conditions = ["tenant_id = %s"]
     params: list = [tenant_id]
@@ -146,7 +146,7 @@ async def list_controls(
 @router.get("/sources")
 async def list_control_sources(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
             """SELECT DISTINCT source FROM app.control_catalog
@@ -161,7 +161,7 @@ async def list_control_sources(request: Request):
 @router.post("", status_code=201, dependencies=[analyst_gate])
 async def create_control(body: ControlCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     control_id = str(uuid.uuid4())
 
     async with get_tenant_cursor(tenant_id) as cur:
@@ -179,7 +179,7 @@ async def create_control(body: ControlCreate, request: Request):
                 body.is_key_control,
                 body.source,
                 body.category,
-                body.tags,
+                Jsonb(body.tags),
                 body.display_label,
                 user.get("email"),
             ),
@@ -190,7 +190,7 @@ async def create_control(body: ControlCreate, request: Request):
 @router.get("/report")
 async def export_controls_csv(request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
@@ -248,7 +248,7 @@ async def export_controls_csv(request: Request):
 @router.get("/{control_id}")
 async def get_control(control_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
@@ -270,7 +270,7 @@ async def get_control(control_id: str, request: Request):
 @router.delete("/{control_id}", status_code=204, dependencies=[analyst_gate])
 async def delete_control(control_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -282,7 +282,7 @@ async def delete_control(control_id: str, request: Request):
 @router.post("/upload", dependencies=[analyst_gate])
 async def upload_controls_csv(request: Request, file: UploadFile = File(...)):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     content = await file.read()
 

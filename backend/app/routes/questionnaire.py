@@ -11,7 +11,8 @@ import logging
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
+from app.errors import AppError
+from app.limits import model_limit
 from app.services.qa_engine import get_qa_profile, run_qa_engine, save_qa_profile
 
 logger = logging.getLogger(__name__)
@@ -20,13 +21,13 @@ router = APIRouter(prefix="/v1/assessments", tags=["questionnaire"])
 
 
 def _tenant(request: Request) -> str:
-    return request.state.user.get("tenantId", DEFAULT_TENANT_ID)
+    return request.state.user["tenantId"]
 
 
 # ── POST /qa-run ──────────────────────────────────────────────────────────────
 
 
-@router.post("/{assessment_id}/qa-run")
+@router.post("/{assessment_id}/qa-run", dependencies=model_limit)
 async def run_questionnaire(assessment_id: str, request: Request):
     """
     Run the two-pass AI QA engine.
@@ -41,6 +42,8 @@ async def run_questionnaire(assessment_id: str, request: Request):
         qa_profile = await run_qa_engine(assessment_id, tenant_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except AppError:
+        raise
     except Exception as exc:
         logger.exception("QA run failed for %s: %s", assessment_id, exc)
         raise HTTPException(status_code=500, detail="QA engine failed. Please retry.")

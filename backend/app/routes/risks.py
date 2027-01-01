@@ -4,9 +4,12 @@ from fastapi import APIRouter, Query, Request
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from app.config.constants import DEFAULT_TENANT_ID
+from app.audit import log_event
+from app.errors import NotFoundError
 from app.infra.db import get_tenant_cursor
-from app.utils.risk_scope import risk_matches_scope
+from app.limits import model_limit
+from app.services.inherent_risk import SCORE_COLUMNS, rate
+from app.utils.risk_scope import classify_fraud_nature, risk_matches_scope
 
 router = APIRouter(prefix="/v1/assessments", tags=["risks"])
 
@@ -76,7 +79,7 @@ async def _check_ir_dims(tenant_id: str) -> bool:
         async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
             await cur.execute("""SELECT column_name FROM information_schema.columns
                    WHERE table_schema='app' AND table_name='assessment_risks'
-                     AND column_name='likelihood_score'""")
+                     AND column_name='inherent_rationale'""")
             _IR_DIMS_EXIST = (await cur.fetchone()) is not None
     except Exception:
         _IR_DIMS_EXIST = False
@@ -92,7 +95,7 @@ async def list_risks(
     ),
 ):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_new = await _check_applic_cols(tenant_id)
     has_ir = await _check_ir_dims(tenant_id)
 
@@ -100,7 +103,7 @@ async def list_risks(
     if has_new:
         sql += ", applicability_confidence, confidence_label, decision_basis, requires_review, extra_data"
     if has_ir:
-        sql += ", likelihood_score, financial_impact, regulatory_impact, legal_impact, customer_impact, reputational_impact, likelihood_rationale, financial_rationale, regulatory_rationale, legal_rationale, customer_rationale, reputational_rationale"
+        sql += ", likelihood_score, financial_impact, regulatory_impact, legal_impact, customer_impact, reputational_impact, likelihood_rationale, financial_rationale, regulatory_rationale, legal_rationale, customer_rationale, reputational_rationale, inherent_rationale"
 
     where = " WHERE assessment_id = %s"
     params: list = [assessment_id]
@@ -142,6 +145,7 @@ async def list_risks(
                 "legal_rationale": None,
                 "customer_rationale": None,
                 "reputational_rationale": None,
+                "inherent_rationale": None,
             }
             for r in rows
         ]
@@ -151,7 +155,7 @@ async def list_risks(
 @router.post("/{assessment_id}/risks", status_code=201)
 async def create_risk(assessment_id: str, body: RiskCreate, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     risk_id = str(uuid.uuid4())
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
@@ -175,7 +179,7 @@ async def create_risk(assessment_id: str, body: RiskCreate, request: Request):
 async def import_risks_from_taxonomy(assessment_id: str, request: Request):
     """Load risks from the active taxonomy into assessment_risks (skip duplicates)."""
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
 
     # Fetch active taxonomy with risks_data
     async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
@@ -189,10 +193,11 @@ async def import_risks_from_taxonomy(assessment_id: str, request: Request):
             return {"imported": 0, "skipped": 0, "message": "No taxonomy data available"}
 
         await cur.execute(
-            """SELECT id, risks_data FROM app.taxonomy_schemas
-               WHERE tenant_id = %s AND active = TRUE
-               ORDER BY created_at DESC LIMIT 1""",
-            (tenant_id,),
+            # The one chosen in step 1, or else the newest.
+            """SELECT t.id, t.risks_data FROM app.taxonomy_schemas t, app.assessments a
+               WHERE t.tenant_id = %s AND t.active AND t.risk_count > 0 AND a.id = %s
+               ORDER BY a.risk_sources ? t.id::text DESC, t.created_at DESC LIMIT 1""",
+            (tenant_id, assessment_id),
         )
         taxonomy = await cur.fetchone()
 
@@ -239,9 +244,11 @@ async def import_risks_from_taxonomy(assessment_id: str, request: Request):
             if tax_risk_id in existing:
                 skipped += 1
                 continue
-            source = r.get("source", "EXT").upper()
-            if source not in ("EXT", "INT"):
-                source = "EXT"
+            # The Source column of a file holds its industry, so the risk type decides.
+            nature = classify_fraud_nature(
+                r.get("l1", ""), r.get("category", ""), r.get("source", "")
+            )
+            source = "INT" if nature == "insider" else "EXT"
             await cur.execute(
                 """INSERT INTO app.assessment_risks
                    (id, assessment_id, name, category, source, description, taxonomy_risk_id)
@@ -250,7 +257,7 @@ async def import_risks_from_taxonomy(assessment_id: str, request: Request):
                     str(uuid.uuid4()),
                     assessment_id,
                     r.get("name", ""),
-                    r.get("category", ""),
+                    r.get("l2") or r.get("category", ""),
                     source,
                     r.get("description", ""),
                     tax_risk_id,
@@ -261,10 +268,24 @@ async def import_risks_from_taxonomy(assessment_id: str, request: Request):
     return {"imported": imported, "skipped": skipped, "filtered_out": filtered_out, "scope": scope}
 
 
+_RATINGS = ("Low", "Medium", "High", "Very High")
+
+
+def override_event(before: dict, updates: dict) -> str | None:
+    """Name the event if a person replaced an earlier answer, or None for a first answer."""
+    judged = ("applicable", *SCORE_COLUMNS)
+    if not any(k in updates and before[k] is not None and before[k] != updates[k] for k in judged):
+        return None
+    dropped = before["applicable"] is True and updates.get("applicable") is False
+    old, new = before["inherent_impact"], updates.get("inherent_impact")
+    lower = old in _RATINGS and new in _RATINGS and _RATINGS.index(new) < _RATINGS.index(old)
+    return "risk_downgrade" if dropped or lower else "risk_override"
+
+
 @router.patch("/{assessment_id}/risks/{risk_id}")
 async def patch_risk(assessment_id: str, risk_id: str, body: RiskPatch, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     has_new = await _check_applic_cols(tenant_id)
     has_ir = await _check_ir_dims(tenant_id)
 
@@ -308,20 +329,39 @@ async def patch_risk(assessment_id: str, risk_id: str, body: RiskPatch, request:
     if not updates:
         return {"id": risk_id}
 
-    set_clauses = ", ".join(f"{k} = %s" for k in updates)
-    values = list(updates.values()) + [risk_id, assessment_id]
-    async with get_tenant_cursor(tenant_id) as cur:
+    where = "WHERE id = %s AND assessment_id = %s"
+    async with get_tenant_cursor(tenant_id, row_factory=dict_row) as cur:
         await cur.execute(
-            f"UPDATE app.assessment_risks SET {set_clauses} WHERE id = %s AND assessment_id = %s",
-            values,
+            f"SELECT * FROM app.assessment_risks {where} FOR UPDATE", (risk_id, assessment_id)
         )
+        before = await cur.fetchone()
+        if not before:
+            raise NotFoundError("risk")
+
+        # A person sets scores. Only code turns scores into a rating.
+        if has_ir and any(column in updates for column in SCORE_COLUMNS):
+            rating = rate({**before, **updates})
+            if rating:
+                updates["inherent_likelihood"], updates["inherent_impact"] = rating
+
+        set_clauses = ", ".join(f"{k} = %s" for k in updates)
+        await cur.execute(
+            f"UPDATE app.assessment_risks SET {set_clauses} {where}",
+            (*updates.values(), risk_id, assessment_id),
+        )
+
+    event = override_event(before, updates)
+    if event:
+        changed = {k: [before[k], v] for k, v in updates.items() if before[k] != v}
+        await log_event(user, event, "risk", risk_id, {"assessment_id": assessment_id, **changed})
+        request.state.audited = True
     return {"id": risk_id}
 
 
 @router.delete("/{assessment_id}/risks/{risk_id}", status_code=204)
 async def delete_risk(assessment_id: str, risk_id: str, request: Request):
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     async with get_tenant_cursor(tenant_id) as cur:
         await cur.execute(
             "DELETE FROM app.assessment_risks WHERE id = %s AND assessment_id = %s",
@@ -337,30 +377,30 @@ class RiskTrigger(BaseModel):
     assessment_id: str
 
 
-@agent_router.post("/risk-applicability")
+@agent_router.post("/risk-applicability", dependencies=model_limit)
 async def generate_risk_applicability(body: RiskTrigger, request: Request):
     from app.services.risk_applicability import process_applicability
 
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     return await process_applicability(body.assessment_id, tenant_id)
 
 
-@agent_router.post("/inherent-risk-ratings")
+@agent_router.post("/inherent-risk-ratings", dependencies=model_limit)
 async def generate_inherent_risk_ratings(body: RiskTrigger, request: Request):
     from app.services.inherent_risk import generate_inherent_ratings
 
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     return await generate_inherent_ratings(body.assessment_id, tenant_id)
 
 
-@agent_router.post("/controls-effectiveness")
+@agent_router.post("/controls-effectiveness", dependencies=model_limit)
 async def evaluate_controls_effectiveness(body: RiskTrigger, request: Request):
     from app.services.controls_effectiveness import evaluate_all_controls
 
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     return await evaluate_all_controls(body.assessment_id, tenant_id)
 
 
@@ -369,5 +409,5 @@ async def compute_residual_risk_ratings(body: RiskTrigger, request: Request):
     from app.services.residual_risk import compute_residual_ratings
 
     user = request.state.user
-    tenant_id = user.get("tenantId", DEFAULT_TENANT_ID)
+    tenant_id = user["tenantId"]
     return await compute_residual_ratings(body.assessment_id, tenant_id)

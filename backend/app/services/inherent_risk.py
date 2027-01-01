@@ -15,9 +15,11 @@ import logging
 from psycopg.rows import dict_row
 
 from app.config.settings import get_settings
+from app.errors import MissingStepError
 from app.infra.db import get_tenant_cursor
 from app.llm_client import respond_json
-from app.services.orchestration import get_ao_snapshot, select_ao_chunks
+from app.services.orchestration import get_ao_snapshot, get_unit_name
+from app.services.parallel import run_all
 from app.services.qa_engine import get_qa_profile
 from app.services.risk_applicability import _get_relevant_cats, format_relevant_qa
 
@@ -38,6 +40,15 @@ INHERENT_MATRIX = [
     ["Medium", "Medium", "High", "Very High"],  # High impact
     ["Medium", "High", "Very High", "Very High"],  # Very High impact
 ]
+
+SCORE_COLUMNS = (
+    "likelihood_score",
+    "financial_impact",
+    "regulatory_impact",
+    "legal_impact",
+    "customer_impact",
+    "reputational_impact",
+)
 
 # ── LLM prompts ───────────────────────────────────────────────────────────────
 
@@ -138,6 +149,16 @@ def compute_inherent_rating(likelihood_label: str, overall_impact_label: str) ->
     return INHERENT_MATRIX[ii][li]
 
 
+def rate(scores: dict[str, int | None]) -> tuple[str, str] | None:
+    """Return the likelihood label and the rating for saved scores, or None if one is missing."""
+    values = [scores.get(name) for name in SCORE_COLUMNS]
+    if any(value is None for value in values):
+        return None
+    likelihood, *impacts = (int(value or 1) for value in values)
+    label = LIKELIHOOD_LABELS[likelihood - 1]
+    return label, compute_inherent_rating(label, IMPACT_LABELS[max(impacts) - 1])
+
+
 def score_single_risk(
     risk: dict,
     au_name: str,
@@ -198,13 +219,10 @@ async def generate_inherent_ratings(assessment_id: str, tenant_id: str) -> dict:
     """Score all applicable risks for *assessment_id* and persist results."""
     snapshot = await get_ao_snapshot(assessment_id, tenant_id)
     if not snapshot:
-        raise ValueError("AO snapshot not found. Run POST /ao-overview first.")
+        raise MissingStepError("AO snapshot not found. Run POST /ao-overview first.")
 
     ao_summary = snapshot.get("ao_summary") or ""
-    au_name = snapshot.get("au_name") or assessment_id
-
-    chunks = await select_ao_chunks(assessment_id, tenant_id, top_k=6)
-    doc_text = "\n\n-----\n\n".join(chunks) if chunks else ""  # noqa: F841
+    au_name = await get_unit_name(assessment_id, tenant_id)
 
     qa_profile = await get_qa_profile(assessment_id, tenant_id)
     all_responses: list[dict] = list((qa_profile or {}).get("mandatory_responses") or []) + list(
@@ -218,13 +236,14 @@ async def generate_inherent_ratings(assessment_id: str, tenant_id: str) -> dict:
         )
         risks = await cur.fetchall()
 
-    scored = 0
-    for risk in risks:
-        risk_dict = dict(risk)
-        relevant_cats = _get_relevant_cats(risk_dict)
-        qa_block = format_relevant_qa(relevant_cats, all_responses)
+    def score(risk: dict) -> dict:
+        qa_block = format_relevant_qa(_get_relevant_cats(risk), all_responses)
+        return score_single_risk(risk, au_name, ao_summary, qa_block)
 
-        scores = score_single_risk(risk_dict, au_name, ao_summary, qa_block)
+    results = await run_all(score, risks)
+
+    scored = 0
+    for risk_dict, scores in zip(risks, results, strict=True):
 
         async with get_tenant_cursor(tenant_id) as cur:
             await cur.execute(
@@ -243,7 +262,7 @@ async def generate_inherent_ratings(assessment_id: str, tenant_id: str) -> dict:
                        legal_rationale          = %s,
                        customer_rationale       = %s,
                        reputational_rationale   = %s,
-                       rationale                = %s
+                       inherent_rationale       = %s
                    WHERE id = %s AND assessment_id = %s""",
                 (
                     scores["likelihood"],
