@@ -4,13 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 # A newer push to a pull request cancels its older run. Other runs all finish.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -41,7 +42,6 @@ jobs:
       DATABASE_URL: postgresql://adminuser:adminuser_local_pw@localhost:5432/appdb
       REDIS_URL: redis://localhost:6379/0
       AUTH_SERVICE_URL: http://localhost:3001
-      BLOB_PROVIDER: local
       LOCAL_BLOB_PATH: ./data/blobs
       OPENAI_API_KEY: not-a-real-key
     steps:
@@ -101,21 +101,20 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
 
-  # Build every image, so that a broken one is found before a merge.
-  images:
+  # Build every image and go through a whole assessment, as someone trying it would.
+  demo:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [backend, frontend, auth-service]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --tag "$SERVICE" "$SERVICE"
-        env:
-          SERVICE: ${{ matrix.service }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run demo.py --check
+      - name: Open every page in Chrome
+        run: uv run demo/pages.py --new
+      - if: failure()
+        run: docker compose -p rca-demo logs --tail 100
 
   workflows:
     runs-on: ubuntu-latest
@@ -133,7 +132,7 @@ jobs:
 
   # Branch protection requires a check with this exact name.
   test:
-    needs: [backend, frontend, auth-service, images, workflows]
+    needs: [backend, frontend, auth-service, demo, workflows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -1,0 +1,105 @@
+# The whole platform for a local demo. Start it with `uv run demo.py`.
+#
+# It needs no settings files and no model key. Only the web page is published,
+# and only on this computer. The passwords below protect nothing outside it.
+name: rca-demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: adminuser
+      POSTGRES_PASSWORD: demo_only
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./db_provisioning/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # The scripts run on a temporary server that has no network address.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "adminuser", "-d", "appdb"]
+      interval: 30s
+      start_period: 120s
+      start_interval: 2s
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save ""
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      start_period: 120s
+      start_interval: 2s
+
+  auth-service:
+    image: rca-demo-auth-service
+    build: ./auth-service
+    environment: &auth
+      DATABASE_URL: postgresql://adminuser:demo_only@db:5432/appdb
+      BETTER_AUTH_SECRET: demo-only-secret-for-this-computer
+      BETTER_AUTH_URL: http://localhost:${RCA_PORT:-3000}
+      TRUSTED_ORIGINS: http://localhost:${RCA_PORT:-3000},http://127.0.0.1:${RCA_PORT:-3000}
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 30s
+      start_period: 120s
+      start_interval: 2s
+
+  # Creates the demo accounts, then ends.
+  accounts:
+    image: rca-demo-auth-service
+    command: node dist/seed.js
+    environment: *auth
+    depends_on:
+      auth-service: { condition: service_healthy }
+
+  # Answers in place of a language model. See demo/model.py.
+  model:
+    image: python:3.13-slim
+    command: python /demo/model.py
+    volumes:
+      - ./demo:/demo:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080))"]
+      interval: 30s
+      start_period: 120s
+      start_interval: 2s
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://adminuser:demo_only@db:5432/appdb
+      REDIS_URL: redis://redis:6379/0
+      AUTH_SERVICE_URL: http://auth-service:3001
+      OPENAI_API_KEY: ${RCA_MODEL_KEY:-no-key-needed}
+      OPENAI_API_URL: ${RCA_MODEL_URL:-http://model:8080/v1}
+      OPENAI_MODEL: ${RCA_MODEL_NAME:-demo-rules}
+      ORG_INDUSTRY: e-commerce
+      DEMO_MODE: ${RCA_DEMO_MODE:-true}
+      LOCAL_BLOB_PATH: /files
+      WEB_CONCURRENCY: "1"
+    volumes:
+      - files:/files
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      model: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      start_period: 120s
+      start_interval: 2s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${RCA_PORT:-3000}:80"
+    depends_on:
+      backend: { condition: service_healthy }
+      accounts: { condition: service_completed_successfully }
+
+volumes:
+  data:
+  files:
