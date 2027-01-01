@@ -1,4 +1,4 @@
-# ADR 004 — Human-in-the-loop review flag
+# ADR 004: Human-in-the-loop review flag
 
 **Status:** Accepted
 

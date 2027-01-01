@@ -1,4 +1,4 @@
-# ADR 005 — Category-based chunk selection before vector retrieval
+# ADR 005: Category-based chunk selection before vector retrieval
 
 **Status:** Accepted (revisit when assessments span many or large documents)
 

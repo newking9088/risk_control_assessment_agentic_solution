@@ -1,4 +1,4 @@
-# ADR 002 — PostgreSQL RLS via `set_config('app.current_tenant_id', …, true)`
+# ADR 002: PostgreSQL RLS via `set_config('app.current_tenant_id', …, true)`
 
 **Status:** Accepted
 
@@ -8,7 +8,7 @@
 
 The platform is multi-tenant. Every table in the `app` schema stores rows for multiple tenants identified by a `tenant_id UUID` column (or reachable via a FK to `app.assessments.tenant_id`).
 
-We need to enforce tenant isolation at the database layer so that a compromised application layer — a bug, a missing `WHERE tenant_id = …` clause, a future developer shortcut — cannot leak one tenant's data to another.
+We need to enforce tenant isolation at the database layer so that a mistake in the application, such as a missing `WHERE tenant_id = ...`, cannot leak one tenant's data to another.
 
 ---
 
@@ -52,7 +52,7 @@ We use **PostgreSQL Row-Level Security (RLS)** combined with a per-transaction G
                )
                yield cur
    ```
-   **Every route that touches `app.*` tables must use `get_tenant_cursor()`** — never a raw cursor.
+   **Every route that touches `app.*` tables must use `get_tenant_cursor()`**, never a raw cursor.
 
 ### Where `tenant_id` comes from
 
@@ -72,7 +72,7 @@ tenant_id = request.state.user.get("tenantId", DEFAULT_TENANT_ID)
 
 **Bad / trade-offs:**
 - Every query requires `set_config` to be called first; forgetting it returns an empty result with no error, which can look like a bug.
-- The `true` (transaction-local) scope means `set_config` must be repeated if a connection is reused across requests — the pool handles this because `get_tenant_cursor` is always called at the start of each request handler.
+- The `true` (transaction-local) scope means `set_config` must be repeated if a connection is reused across requests. The pool handles this, because `get_tenant_cursor` is always called at the start of each request handler.
 - Performance: the EXISTS subquery on child tables adds a join on every read. For very high-throughput scenarios this may need a covering index on `assessment_id`.
 
 ---

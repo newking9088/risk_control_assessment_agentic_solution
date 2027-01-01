@@ -1,4 +1,4 @@
-# ADR 001 — Session-based auth over JWT
+# ADR 001: Session-based auth over JWT
 
 **Status:** Accepted
 

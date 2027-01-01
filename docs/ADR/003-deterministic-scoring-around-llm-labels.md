@@ -1,4 +1,4 @@
-# ADR 003 — Deterministic scoring around LLM labels
+# ADR 003: Deterministic scoring around LLM labels
 
 **Status:** Accepted
 

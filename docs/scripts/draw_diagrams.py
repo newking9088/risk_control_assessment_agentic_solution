@@ -273,11 +273,12 @@ def sequences():
     sequence(
         "upload",
         "Uploading a document",
-        "The backend checks the file, records it, extracts and splits the text, and stores the parts.",
+        "The backend checks the file, saves it, extracts and splits the text, and stores the parts.",
         [browser, backend, database],
         [
             (0, 1, "upload a file"),
             (1, None, "check the type, first bytes, and size (50 MB)"),
+            (1, None, "save the file in the upload folder"),
             (1, 2, "record the document"),
             (1, None, "extract the text, split it into parts"),
             (1, 2, "save the parts, with a category"),
@@ -307,11 +308,12 @@ def sequences():
     sequence(
         "chat",
         "Answering a chat question",
-        "The backend passes the model's answer to the browser as it arrives, then saves both messages.",
+        "The backend adds the summary and the risks, passes the model's answer to the browser as it arrives, then saves both messages.",
         [browser, backend, model, database],
         [
             (0, 1, "question"),
-            (1, 2, "question"),
+            (1, 3, "load the summary and the risks"),
+            (1, 2, "question, with both"),
             (2, 1, "answer, in pieces"),
             (1, 0, "each piece, as it arrives"),
             (1, 3, "save the question and the answer"),

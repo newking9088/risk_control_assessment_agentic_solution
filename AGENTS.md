@@ -1,34 +1,12 @@
-# AGENTS.md
+# Instructions for coding agents
 
-Guidelines for AI coding agents working in this repository.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md). These rules are easy to miss:
 
-## Repository layout
-
-```
-backend/          FastAPI application (Python 3.13 + uv)
-frontend/         React SPA (Vite + TanStack Router)
-auth-service/     Better Auth Express service (Node 22)
-db_provisioning/  SQL init scripts for PostgreSQL
-docs/             Architecture, runbook, API reference, ADRs
-```
-
-## Key conventions
-
-- **Backend:** All routes live in `backend/app/routes/`. Add new routers in `main.py` lifespan. Use `get_tenant_cursor()` for every DB query — never bypass RLS.
-- **Frontend:** Routes go in `frontend/src/routes/`. Wizard steps go in `frontend/src/features/wizard/steps/`. Each step receives `{ assessmentId, onValidChange }` props and must call `onValidChange(true)` when the step is complete.
-- **Auth:** Do not modify session validation logic in `backend/app/middleware/auth.py` without updating the circuit breaker thresholds to match.
-- **Migrations:** SQL changes go in `db_provisioning/db/init/` with a sequential prefix. Always include RLS policies for new `app.*` tables.
-
-## Testing
-
-```bash
-make test    # runs backend pytest and frontend vitest
-```
-
-Do not mock the database in integration tests — use the real PostgreSQL instance started by `make db-up`.
-
-## Security
-
-- Never log session tokens, passwords, or PII.
-- Validate file uploads using both MIME type and magic bytes (`backend/app/config/constants.py`).
-- All user-supplied HTML must be sanitised with DOMPurify before rendering.
+- Query the database only through `get_tenant_cursor()`. It applies row-level security.
+- A new `app.*` table needs a `tenant_id`, a policy, and a grant to `rca_app`. Add a new numbered file in `db_provisioning/db/init/`.
+- A new route gets its minimum role in `backend/app/main.py`, or a stricter one on the route.
+- A route that calls the model needs `dependencies=model_limit`, and must not block the event loop. Use `run_all` in `backend/app/services/parallel.py`.
+- The rating tables are in the backend and in `frontend/src/lib/ratingRules.json`. Change both.
+- If you change what a prompt is given, run `uv run demo.py --check`. The stand-in in `demo/model.py` reads the prompts.
+- A wizard step gets `{ assessmentId, onValidChange }` and calls `onValidChange(true)` when it is complete.
+- Never log passwords, session tokens, or document text.

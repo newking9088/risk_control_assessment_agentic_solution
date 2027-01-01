@@ -1,265 +1,82 @@
-# Risk & Control Assessment — User Guide
+# User guide
 
-This application guides fraud risk and control assessment teams through a structured, AI-assisted workflow to evaluate business units for inherent risk, control effectiveness, and residual risk. The output is an executive-ready summary report that can be completed in a fraction of the time of a traditional manual assessment.
+An assessment rates the fraud risks of one business unit in seven steps. This guide uses the demo: run `uv run demo.py` and sign in as `analyst@example.com`. The sample assessment, **Online Checkout and Refunds**, is finished, so you can open any step.
 
----
+![The dashboard lists each assessment with its status, progress, and three overall ratings.](images/assessments.png)
 
-## Overview
+Your changes are saved as you make them.
 
-The workflow has two phases:
+## Before the first assessment
 
-1. **Step 0 — One-time setup**: Upload the shared controls library and risk taxonomy. Done once; applies to every assessment in your tenant.
-2. **Steps 1–7 — Per-assessment wizard**: Create an assessment and work through 7 guided steps. The AI pre-populates answers, ratings, and mappings at every step; you review, override where needed, and move forward.
+Upload the two lists that every assessment uses. An analyst can do this.
 
----
+1. On the **Controls Library** page, upload the controls: the measures your organization has against fraud.
+2. On the **Taxonomy** page, upload the risks to consider.
 
-## Step 0 — One-Time Setup: Upload Reference Data
+[`docs/samples`](samples) has both files, and a business process to assess, for banking, e-commerce, and insurance. All of it is made up.
 
-Before creating any assessment, upload the two reference datasets from the **dashboard**. Look for the **"Upload"** or **"Reference Data"** panel on the main dashboard page.
+Then select **Create New Assessment**.
 
-> Upload controls first, then taxonomy.
+## Step 1: Preparation
 
-### 1. Upload Controls Library
+![Step 1, with the unit's details, the uploaded document, the taxonomy, and the scope.](images/step-1.png)
 
-Upload your controls file. This defines every control available for mapping — Control ID, Type, Name, Description, and whether it is a Key Control.
+1. Enter the ID, name, and line of business of the unit.
+2. Upload a description of its business process. The model reads this in every later step, so the more exact it is, the better the suggestions: what the unit does, its systems, channels, volumes, and known problems. Word, PDF, and Excel files work, up to 50 MB.
+3. Add other documents if you have them.
+4. Choose the taxonomy, and whether to cover insider risks, outside risks, or both.
 
-### 2. Upload Risk Taxonomy
+## Step 2: Questionnaire
 
-Upload your taxonomy file. This defines the L1 → L2 → L3 → L4 risk hierarchy used to identify and classify applicable risks.
+![Step 2, with a question, its answer, the sentence it rests on, and a mark on an assumed answer.](images/step-2.png)
 
-### Pick a sample pack for your industry
+The model answers up to 96 questions about the unit, each with the sentence it rests on. The first 31 are always asked. A yes decides which of the others are needed.
 
-The application is industry-neutral. Use your own organization's files, or start from a synthetic sample pack:
+Start with the **To check** tab. It holds the answers that the document did not settle. To change an answer, use its switch. Your correction counts in step 3.
 
-| Industry | Controls | Taxonomy | Business process description |
-|---|---|---|---|
-| Banking | [`controls.xlsx`](samples/banking/controls.xlsx) | [`taxonomy.xlsx`](samples/banking/taxonomy.xlsx) | [`business_process.docx`](samples/banking/business_process.docx) |
-| E-commerce | [`controls.xlsx`](samples/ecommerce/controls.xlsx) | [`taxonomy.xlsx`](samples/ecommerce/taxonomy.xlsx) | [`business_process.docx`](samples/ecommerce/business_process.docx) |
-| Insurance | [`controls.xlsx`](samples/insurance/controls.xlsx) | [`taxonomy.xlsx`](samples/insurance/taxonomy.xlsx) | [`business_process.docx`](samples/insurance/business_process.docx) |
+To ask about a question, select the icon next to its evidence.
 
-All sample data is synthetic. The `Source` column in each file (e.g. `ECOMMERCE`) becomes the source key you select when creating an assessment. To adapt the vocabulary the AI uses in its rationales, set `ORG_INDUSTRY` (for example `e-commerce`) in `backend/.env`.
+## Step 3: Identify risks
 
-Once both files are uploaded they are available to every assessment in your tenant — you do not need to re-upload them for each new assessment.
+![Step 3, with each risk, a switch for whether it applies, and a risk statement.](images/step-3.png)
 
----
+Select **Suggest applicable risks**. For each risk in the taxonomy, the model decides whether it applies and writes a statement.
 
-## Creating an Assessment
+**Needs review** means that the model said no, but at least two answers point to the risk. Decide those yourself. To change any decision, use its switch.
 
-From the main dashboard, click **"Create Assessment"**. Give the assessment a name and click **"Create"**. You will enter the 7-step wizard.
+## Step 4: Inherent risk
 
----
+![Step 4, with sliders for likelihood and five kinds of impact, and a reason for each.](images/step-4.png)
 
-## Step 1 — Assessment Preparation
+Inherent risk is the risk before controls. Select **Suggest ratings**. The model labels how likely each risk is and its financial, regulatory, legal, customer, and reputational impact, with a reason for each.
 
-This is a single page. Fill in all sections, then click **"Next"** to proceed to Step 2.
+Move a slider or edit a reason to change it. The rating follows at once: the worst impact and the likelihood give the rating, from the table on the **Methodology** page.
 
-### Basic Details (required)
+## Step 5: Evaluate controls
 
-| Field | Example |
-|---|---|
-| Assessment Unit Name | `Online Checkout` |
-| AU ID | `UNIT-001` |
-| Business Unit | `Commerce` |
-| Assessment Date | `2026-05-01` |
-| Assessment Owner | `Jane Smith` |
+![Step 5, with the controls of one risk and a rating for the design and operation of each.](images/step-5.png)
 
----
+1. For each risk, select **Import from Catalog** to link controls from the library, or **Link Control** to write a new one.
+2. Select **Suggest control ratings**. The model rates the design and the operation of each control.
+3. Change any rating you disagree with.
 
-### AU Business Details (mandatory document)
+The weakest control decides the rating for the risk.
 
-Upload a document describing the business unit in detail. This is the single most important input — the AI uses it across all 7 steps to identify risks, suggest questionnaire answers, and map controls.
+## Step 6: Residual risk
 
-A good business details document includes:
-- **Business Process Overview** — what the unit does and who it serves
-- **Individual process descriptions** — e.g., *Process #101: Customer Inquiry Handling*, *Process #102: Complaint Resolution*, *Process #103: Account Services & Transaction Support*
-- **Systems used** — CRM, order management, claims or core banking platforms, authentication services, etc.
-- **Business Volume & Activity Metrics** — daily call volume, transaction counts, escalation rates, etc.
-- **Assessment Unit Summary** — a brief narrative of the unit's risk environment
+![Step 6, a table of each risk with its ratings before and after controls.](images/step-6.png)
 
-**Sample files for testing:** one synthetic example per industry in [`docs/samples/`](samples/) (`business_process.docx`), ready to upload as-is.
+Residual risk is what is left after controls. A table combines the inherent rating with the control rating. No model is used.
 
-The richer and more specific this document, the more accurate the AI's risk identification, questionnaire answers, and control mappings will be throughout the wizard.
+If a rating looks wrong, go back and change what it is based on.
 
----
+## Step 7: Summary
 
-### Additional Supporting Documents (optional)
+The summary shows the overall ratings, the spread of the risks, and the full list. **Export CSV** saves the list. **Print or save as PDF** opens the print window of your browser.
 
-Upload any supplementary materials that give the AI more context:
+## Other pages
 
-- Previous audit or risk assessment reports
-- Process flow diagrams
-- System architecture documents
-- Compliance or regulatory correspondence
-
----
-
-### Risk Assessment Focus
-
-Choose the scope of the assessment:
-
-| Option | Description |
-|---|---|
-| **External Fraud Assessment** | Threats originating outside the organization — identity theft, account takeover, synthetic identity, first-party fraud, etc. |
-| **Insider Threat / Internal Fraud Assessment** | Threats from employees, contractors, or privileged insiders |
-| **Both** | A comprehensive assessment covering all fraud vectors |
-
----
-
-### Source Selection
-
-If more than one controls library or taxonomy has been uploaded, select which sources to use for this assessment. For organizations using the default framework this is pre-selected automatically.
-
----
-
-Click **"Next"** to proceed to Step 2.
-
----
-
-## Step 2 — Questionnaire (96 Questions)
-
-The AI presents **96 questions** about the assessment unit. The answers determine which attack vector surfaces are plausible for this business process, which drives two things in Step 3:
-
-1. Which risks are flagged as applicable
-2. *Why* each risk is applicable — enabling SME-grade risk statement generation
-
-**How it works:**
-- The AI pre-suggests an answer (Yes / No / N/A) for every question, based on the AU Business Details and supporting documents uploaded in Step 1.
-- Review each answer. If the AI's suggestion is incorrect, click the toggle to change it.
-- All responses are **auto-saved** as you go — you can close the browser and return at any time without losing progress.
-
-**AI Chat (available on every page)**
-
-Click the **AI chat icon** in the bottom-right corner of the screen to open the chat panel. You can drag any question or AI-suggested answer into the chat to ask clarifying questions, for example:
-
-> *"Why did you suggest Yes for this question given that interactions are outbound-only?"*
-> *"What evidence in the AU details led you to this answer?"*
-> *"What would change if I answered No here?"*
-
-Once you have reviewed all questions, click **"Next"** to proceed to Step 3.
-
----
-
-## Step 3 — Identify Relevant Risks
-
-Based on the questionnaire responses and AU details, the AI evaluates every risk in the taxonomy and marks applicable ones, generating a written rationale for each.
-
-**Assessment is done at the L3 risk level.** Each row in the table represents one L3 risk. The taxonomy also contains L4 detail (specific sub-scenarios and attack pattern descriptions), but L4 entries are not assessed individually — the AI uses them internally as extra context when deciding L3 applicability and writing risk statements. You will never need to review or act on L4 entries directly.
-
----
-
-**The risk table shows:**
-
-| Column | Description |
-|---|---|
-| L1 Risk | Top-level category (External Fraud / Internal Fraud) |
-| L2 Risk | Sub-category (e.g., Account Takeover, Identity Fraud) |
-| L3 Risk | Specific risk name — **the level at which applicability is decided** |
-| Applicable | Toggle — AI pre-set; flip to override |
-| Risk Statement | AI-generated SME-grade statement explaining *why* this risk applies to this business unit |
-
-Use the **Search** box and **L1 / L2 filter dropdowns** at the top to focus on a subset of risks.
-
----
-
-**Overriding the AI:**
-
-- If the AI marked a risk **applicable** but you disagree → flip the toggle to **No**, then type your reasoning in the **rationale field** that appears below the row.
-- If the AI marked a risk **not applicable** but you believe it is relevant → flip the toggle to **Yes** and enter your rationale.
-
-Rationale is required for any override. It creates an auditable record of assessor judgement alongside the AI's original recommendation.
-
----
-
-**Refining Risk Statements:**
-
-If you are not satisfied with an AI-generated risk statement, click the **AI sparkle icon (✦)** that appears beneath the risk statement text. This opens the chat panel pre-loaded with that risk's context. Ask the AI to rewrite the statement, adjust the tone, add specific operational detail, or make it more concise.
-
-All changes are **auto-saved**.
-
-Once all risks have been reviewed, click **"Next"** to proceed to Step 4.
-
----
-
-## Step 4 — Inherent Risk Rating
-
-For every applicable risk from Step 3, the AI evaluates the likelihood of occurrence and scores **five dimensions of impact**:
-
-1. Financial Impact
-2. Reputational Impact
-3. Regulatory / Compliance Impact
-4. Operational Impact
-5. Customer Impact
-
-From these scores the AI derives an overall **Inherent Risk Rating** (Low / Medium / High / Very High) for each risk, along with a written rationale.
-
-**All ratings and rationales are fully editable:**
-
-- Change a rating using the dropdown → the rationale **automatically regenerates** to reflect the updated rating level.
-- You can also edit the rationale text directly if you want further refinement.
-
-Once you are satisfied with the ratings, click **"Next"** to proceed to Step 5.
-
----
-
-## Step 5 — Evaluate Controls
-
-For each applicable risk, the AI reviews the controls library and maps the controls most likely to mitigate that risk given the business unit's context.
-
-**What you can do:**
-
-| Action | When to use |
-|---|---|
-| **Review mapped controls** | Verify the AI's selections make sense for this business process |
-| **Add a control manually** | The AI missed a relevant control — search the library and add it |
-| **Remove a mapped control** | A control was mapped that does not apply to this business unit's context |
-
-The strength and coverage of the mapped controls feeds directly into the **Controls Effectiveness Rating** shown in Step 6.
-
-Once you have reviewed all control mappings, click **"Next"** to proceed to Step 6.
-
----
-
-## Step 6 — Risk Ratings Summary
-
-A consolidated view of every applicable risk showing three ratings side by side:
-
-| Column | Description |
-|---|---|
-| Inherent Risk Rating | Pre-control risk level (from Step 4) |
-| Controls Effectiveness Rating | Strength of the mapped controls (from Step 5) |
-| Residual Risk Rating | Risk remaining after controls are applied |
-
-Review the summary to confirm the overall risk posture is accurate. If any rating looks off, click the **back arrow** to return to Step 4 or Step 5 and make corrections.
-
-When the summary looks correct, click **"Next"** to generate the executive report.
-
----
-
-## Step 7 — Assessment Summary (Executive Report)
-
-The final step produces a **downloadable, executive-ready summary** designed to be reviewed in 30 seconds.
-
-**The report includes:**
-
-- **Business Unit Risk Rating Summary** — overall inherent, controls effectiveness, and residual risk ratings at the assessment unit level
-- **Risk Heatmap** — visual distribution of risks by severity
-- **Observations** — key findings from the assessment; what the AI and assessor determined about the risk environment of this business unit
-- **Recommendations** — prioritized action items for executives and risk owners to address identified control gaps and high-residual risks
-
-Click **"Download Report"** to save the summary as a PDF or document. The report is suitable for executive briefings, audit committees, and regulatory submissions.
-
----
-
-## Key Principles
-
-**Override with rationale.**
-Give a reason for each override. The reason is saved with the rating. A full history of changes is not recorded yet.
-
-**Auto-save is always on.**
-Every answer, toggle, rating edit, and rationale change is saved immediately. You can close the browser and return to any in-progress assessment at any time without losing work.
-
-**Use the AI chat liberally.**
-The AI has full context of the assessment unit, the taxonomy, and the questionnaire responses. It can explain its reasoning at any step, suggest alternatives, and help draft or refine any text in the wizard.
-
-**AU Business Details quality drives everything.**
-A generic one-paragraph description produces generic AI outputs. A detailed, process-level document produces highly specific risk statements, accurate applicability decisions, and well-targeted control mappings.
+- **Chat**, in the lower right corner, answers questions about the open assessment. It sees the summary and the risks, and not the whole document. The demo has no language model, so there it says only that.
+- The **Collaborate** button on the dashboard adds a colleague to an assessment. If two people have it open, each sees the other's changes.
+- **Methodology** shows the scales and the two rating tables.
+- **Admin**, for administrators, has the users, roles, and approvals, and the audit log of every change.

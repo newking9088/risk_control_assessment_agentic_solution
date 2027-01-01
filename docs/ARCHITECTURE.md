@@ -1,6 +1,6 @@
 # Architecture
 
-A multi-tenant web application that guides analysts through a fraud risk assessment and uses LLMs to draft the work. The architecture is built around three ideas:
+A multi-tenant web application that guides analysts through a fraud risk assessment and uses LLMs to draft the work. Three ideas shape it:
 
 1. **Tenant isolation in the database**, not just in application code (Postgres Row-Level Security).
 2. **Deterministic scoring around LLM labels**, so every rating is reproducible (see [AI Design](AI_DESIGN.md)).
@@ -12,7 +12,7 @@ A multi-tenant web application that guides analysts through a fraud risk assessm
 
 | Component | Technology | Port |
 |-----------|-----------|------|
-| Frontend SPA | React 18, Vite, TanStack Router and Query | 3000 |
+| Pages | React 18, Vite, TanStack Router and Query, served by nginx | 3000 |
 | Backend API | FastAPI (Python 3.13), psycopg3 | 8000 |
 | Auth service | Express + Better Auth | 3001 |
 | Database | PostgreSQL 16 (pgvector image) | 5432 |
@@ -42,7 +42,7 @@ All application tables carry `tenant_id`. The backend opens every query through 
 2. Text is split with a sliding-window chunker (1,500 characters, 200 overlap) and stored in `app.document_chunks`.
 3. **Step 1** selects chunks by category and runs three extractors in parallel to build a persisted unit snapshot.
 4. **Steps 2 to 5** call the LLM for labels and judgments; **code** computes ratings with lookup matrices. **Step 6** is a pure matrix lookup.
-5. The analyst can edit and approve results throughout. Changes are not written to the audit log yet ([#31](../../../issues/31)).
+5. The analyst can change every result. Each change is written to the audit log.
 
 Retrieval is category-based chunk selection, not vector search. The `embedding` column and pgvector image are in place for a future semantic retrieval step (see [ADR 005](ADR/005-chunk-selection-before-vector-retrieval.md) for when that would be worth it). The full design rationale, guardrails, and limitations are in [AI_DESIGN.md](AI_DESIGN.md).
 
@@ -60,21 +60,26 @@ Retrieval is category-based chunk selection, not vector search. The `embedding` 
 | Chat | `chat_messages`, `chat_telemetry` |
 | Auth (Better Auth) | `auth.account`, `auth.session`, `auth.verification` |
 
-Schema files live in `db_provisioning/db/init/` with sequential prefixes and are applied on first container start. Every `app.*` table has an RLS policy.
+The SQL files are in `db_provisioning/db/init/`. They run in order when the database is first created. Every `app.*` table has an RLS policy.
 
 ## Security
 
 - httpOnly session cookies, no tokens in JavaScript.
 - RLS on every tenant table; per-request tenant context.
-- Uploads validated by MIME type and magic bytes; user HTML sanitized.
+- Accounts, roles, and tenants are set by an administrator. Nobody can sign up, and a user without a tenant is refused.
+- Viewers can only read. Changing settings needs the `delivery_lead` role.
+- Uploads are checked by type and by their first bytes.
+- `app/audit.py` writes one row to `app.audit_logs` for each change that a signed-in person makes. The application can add rows but not change or delete them.
 - LLM inputs stripped of markup; secrets are never logged.
-- Global per-IP rate limit.
+- A request limit for each address, and a lower one for each session on the steps that call the model. Each worker process counts on its own.
 
 Vulnerability reporting: see [SECURITY.md](../SECURITY.md).
 
 ## Deployment
 
-The application ships as three container images (backend, frontend, auth service) built by GitHub Actions and pushed to GHCR. Kubernetes manifests live in a separate GitOps repository that CI updates with the new image tags. For local development, `docker-compose.yml` runs Postgres and Redis, and `docker-compose.local.yml` runs the whole stack.
+The application is three container images: backend, frontend, and sign-in service. Each merge to `main` publishes them to the GitHub container registry, tagged with the commit. Each [release](releasing.md) publishes them with its version. Kubernetes manifests live in a separate GitOps repository, which gets the new tags where one is set up.
+
+On one computer, `docker-compose.demo.yml` runs everything, and `docker-compose.yml` runs only PostgreSQL and Redis for development.
 
 ![A pull request runs CI, and a merge publishes three images. A GitOps repository and Argo CD deploy them where those are set up.](diagrams/delivery.svg)
 
@@ -84,7 +89,7 @@ The application ships as three container images (backend, frontend, auth service
 
 ![The backend checks the file, records it, splits its text into parts, and saves them.](diagrams/upload.svg)
 
-The file itself is not stored yet, only its text ([#32](../../../issues/32)).
+The file goes to the folder in `LOCAL_BLOB_PATH`, and can be downloaded again.
 
 ### Deciding whether a risk applies
 

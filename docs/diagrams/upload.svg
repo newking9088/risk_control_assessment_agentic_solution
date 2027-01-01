@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 426" width="880" height="426" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
-<title id="t">Uploading a document</title><desc id="d">The backend checks the file, records it, extracts and splits the text, and stores the parts.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 476" width="880" height="476" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">Uploading a document</title><desc id="d">The backend checks the file, saves it, extracts and splits the text, and stores the parts.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
-<rect x=".5" y=".5" width="879" height="425" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
-<path d="M173.33333333333334 74V404" stroke="#d1d9e0" stroke-width="2"/>
-<path d="M440.0 74V404" stroke="#d1d9e0" stroke-width="2"/>
-<path d="M706.6666666666667 74V404" stroke="#d1d9e0" stroke-width="2"/>
+<rect x=".5" y=".5" width="879" height="475" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M173.33333333333334 74V454" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M440.0 74V454" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M706.6666666666667 74V454" stroke="#d1d9e0" stroke-width="2"/>
 <rect x="85.33333333333334" y="24" width="176" height="50" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
 <text x="173.33333333333334" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Browser</text>
 <rect x="352.0" y="24" width="176" height="50" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
@@ -16,15 +16,17 @@
 <text x="306.6666666666667" y="117" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">upload a file</text>
 <rect x="255.0" y="156" width="370.0" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
 <text x="440.0" y="177" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">check the type, first bytes, and size (50 MB)</text>
-<polyline points="443.0,226 703.6666666666667,226" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
-<rect x="498.98333333333335" y="202" width="148.7" height="19" fill="#ffffff"/>
-<text x="573.3333333333334" y="217" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">record the document</text>
-<rect x="285.4" y="256" width="309.2" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
-<text x="440.0" y="277" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">extract the text, split it into parts</text>
-<polyline points="443.0,326 703.6666666666667,326" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
-<rect x="455.1833333333334" y="302" width="236.29999999999998" height="19" fill="#ffffff"/>
-<text x="573.3333333333334" y="317" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">save the parts, with a category</text>
-<polyline points="437.0,376 176.33333333333334,376" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
-<rect x="225.0166666666667" y="352" width="163.29999999999998" height="19" fill="#ffffff"/>
-<text x="306.6666666666667" y="367" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">number of parts saved</text>
+<rect x="296.8" y="206" width="286.4" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="440.0" y="227" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">save the file in the upload folder</text>
+<polyline points="443.0,276 703.6666666666667,276" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="498.98333333333335" y="252" width="148.7" height="19" fill="#ffffff"/>
+<text x="573.3333333333334" y="267" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">record the document</text>
+<rect x="285.4" y="306" width="309.2" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="440.0" y="327" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">extract the text, split it into parts</text>
+<polyline points="443.0,376 703.6666666666667,376" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="455.1833333333334" y="352" width="236.29999999999998" height="19" fill="#ffffff"/>
+<text x="573.3333333333334" y="367" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">save the parts, with a category</text>
+<polyline points="437.0,426 176.33333333333334,426" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="225.0166666666667" y="402" width="163.29999999999998" height="19" fill="#ffffff"/>
+<text x="306.6666666666667" y="417" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">number of parts saved</text>
 </svg>

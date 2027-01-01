@@ -16,7 +16,8 @@ Use only made-up organizations, people, and documents, in code, issues, tests, a
 3. Create a short-lived branch from the current `main`, named with the issue number and a short name, such as `12-save-slider`.
 4. Open a draft [pull request](../../pulls) and fill in the template.
 5. When [CI](../../actions) passes and you have reviewed your own diff, mark it ready for review.
-6. A maintainer reviews it and merges it, and the branch is deleted.
+6. A maintainer reviews it and merges it, and the branch is deleted. See [How I run this repository](docs/how-i-work.md).
+7. Changes reach users in a [release](../../releases). See [Releasing](docs/releasing.md).
 
 ## Link a pull request to its issue
 
@@ -26,15 +27,38 @@ Use only made-up organizations, people, and documents, in code, issues, tests, a
 
 ## Set up
 
-You need Docker, Python 3.13 with [uv](https://docs.astral.sh/uv/), and Node 22. See the [README](README.md) to run the whole application.
+To try the platform, run `uv run demo.py`. To change it, you need Docker, [uv](https://docs.astral.sh/uv/), Node 22, and `make`. On Windows, use Git Bash or WSL.
+
+1. Create the settings files. The defaults work.
+
+   ```bash
+   cp .env.example .env
+   cp backend/.env.example backend/.env
+   cp auth-service/.env.example auth-service/.env
+   ```
+
+2. Set `BETTER_AUTH_SECRET` in `auth-service/.env` to the output of `openssl rand -hex 32`.
+3. To use a model, set `OPENAI_API_KEY` in `backend/.env`.
+4. Install, create the database, and start:
+
+   ```bash
+   make install
+   make db-fresh
+   make start
+   ```
+
+5. Open http://localhost:3000. The [README](README.md#run-it) lists the accounts.
+
+Before you open a pull request:
 
 ```bash
-make install      # install all dependencies
-make db-up        # start PostgreSQL and Redis
-make db-schema    # create the tables
-make test         # backend and frontend tests
-make lint         # ruff and ESLint
+make test
+make lint
+uv run demo.py --check     # a whole assessment
+uv run demo/pages.py --new # every page and a new assessment, in Chrome
 ```
+
+The backend tests use the real PostgreSQL and Redis from `make db-up`.
 
 ## What a good change includes
 

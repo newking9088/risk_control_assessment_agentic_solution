@@ -1,44 +1,54 @@
 # Changelog
 
-All notable changes to this project will be documented here.
-
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). See [Releasing](docs/releasing.md).
 
 ## [Unreleased]
 
-### Changed
-- Industry-neutral framing: `ORG_INDUSTRY` setting, neutral question bank, sample packs for banking, e-commerce, and insurance in `docs/samples/`
-- Docs now describe the implemented pipeline (no vector retrieval); added `docs/AI_DESIGN.md` and ADRs 003 to 005
-- Removed unused dependencies (sentence-transformers, faiss, tiktoken, duckduckgo-search)
-- Fixed `respond_json` retry-without-format-hint logic; chat errors no longer leak exception text
-- Seed passwords are overridable through environment variables
+## [0.1.0] - 2027-01-01
 
-### Security
-- Tenant isolation is now enforced by the database. Before, the application ran as a superuser, which PostgreSQL exempts from row-level security, and 12 tables had no forced policy
-- Chat messages belong to a tenant. Messages written before this change can't be read through the application
-- Existing databases need `017_tenant_isolation.sql`. Run `make db-schema`
-
-### Changed in the docs
-- Eight new diagrams replace 19 that were too small to read or showed things the code does not have
-- The README lists known gaps: no audit log entries, and uploaded files are not stored
-
-### Changed in CI
-- One CI workflow tests every part and builds all three images on each pull request. It replaces four test workflows and three deploy workflows that only printed a message
-- Images are pinned in the GitOps repository only where `GITOPS_REPOSITORY` is set
-- Added issue forms, and rewrote the contributing guide to match how work is done
-
-### Fixed
-- The settings page saves. It used a table that did not exist
-- A database script granted rights to a role that did not exist, which stopped the setup
-- The inherent risk step no longer re-renders without end while risks load or when loading fails
-- The backend image builds again. It no longer loads an embedding model that nothing uses
-- Frontend tests match the current screens
+The first release.
 
 ### Added
-- Full application scaffold: FastAPI backend, React SPA, Better Auth service
-- 7-step assessment wizard (Preparation, Questionnaire, Identify Risks, Inherent Risk, Evaluate Controls, Risk Ratings Summary, Assessment Summary)
-- Multi-tenant PostgreSQL with Row-Level Security
-- Document ingestion pipeline (extract, chunk, category-based selection)
-- SSE streaming chat with LLM
-- GitOps repo with ArgoCD ApplicationSets and Helm charts
-- CI/CD GitHub Actions workflows for dev/qa/stage/prod
+- A guided fraud risk assessment in seven steps. A model reads and labels, code rates, and a person reviews
+- `uv run demo.py` starts the whole platform with a sample assessment. It needs no key and no settings file
+- Sample packs for banking, e-commerce, and insurance
+- Steps 3, 4, and 5 have a button that asks the model for suggestions
+- The questionnaire marks each answer that was assumed, and lists them under **To check**
+- The chat sees the summary and the risks of the open assessment
+- Uploaded files are kept and can be downloaded
+- An audit log of every change that a signed-in person makes
+- Request limits, with a lower one for the steps that call the model
+- Versioned images in the GitHub container registry
+
+### Changed
+- All pages and the backend use one set of rating rules
+- A question that the model skips counts as yes, for a person to check. Before, it counted as no
+- The overall rating of a control is its weaker side, worked out in code
+- Step 1 offers one list of taxonomies, and step 3 uses the one you choose
+- The default model address ends in `/v1`. If you set `OPENAI_API_URL`, add `/v1` to it
+- Existing databases need the new SQL files. Run `make db-schema`
+
+### Fixed
+- Signing in from the page works
+- A step that calls the model no longer stops everyone else
+- Rating a risk no longer replaces its statement
+- Corrected questionnaire answers reach step 3
+- An open page no longer sends requests without a pause
+- Files over 1 MB can be uploaded
+- Creating a taxonomy and importing controls from the catalog work
+- Sliders save when they are moved with the keyboard
+- Going back to an earlier step no longer locks the later ones
+- Text typed in step 1 stays while an earlier field is saved
+- Step 3 loads its risks when it opens
+- Step 6 shows the residual rating on a laptop screen, and the summary prints as a report
+
+### Security
+- The database keeps the data of each tenant apart. Queries run as a role that row-level security applies to
+- Nobody can sign up, and a request can't set a role or a tenant
+- A user without a tenant is refused
+- Viewers can't change assessments or settings
+- The application can add to the audit log but not change it
+
+### Removed
+- Settings for cloud storage that nothing used
+- The separate Compose file for the full stack. Use `uv run demo.py`
