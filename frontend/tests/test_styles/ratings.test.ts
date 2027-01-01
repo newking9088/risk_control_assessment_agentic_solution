@@ -59,25 +59,25 @@ describe("CONTROL_COLORS — 3-tier control ladder", () => {
     expect(CONTROL_COLORS.effective.fg).toBe("#000000");
   });
 
-  it("partial tier is correct", () => {
-    expect(CONTROL_COLORS.partial.bg).toBe("#F3CC65");
-    expect(CONTROL_COLORS.partial.fg).toBe("#000000");
+  it("moderately effective tier is correct", () => {
+    expect(CONTROL_COLORS.moderatelyEffective.bg).toBe("#F3CC65");
+    expect(CONTROL_COLORS.moderatelyEffective.fg).toBe("#000000");
   });
 
-  it("weak / not-effective tier is correct", () => {
-    expect(CONTROL_COLORS.weak.bg).toBe("#B63831");
-    expect(CONTROL_COLORS.weak.fg).toBe("#FFFFFF");
+  it("ineffective tier is correct", () => {
+    expect(CONTROL_COLORS.ineffective.bg).toBe("#B63831");
+    expect(CONTROL_COLORS.ineffective.fg).toBe("#FFFFFF");
   });
 
-  it("effective and weak tiers differ", () => {
-    expect(CONTROL_COLORS.effective.bg).not.toBe(CONTROL_COLORS.weak.bg);
+  it("effective and ineffective tiers differ", () => {
+    expect(CONTROL_COLORS.effective.bg).not.toBe(CONTROL_COLORS.ineffective.bg);
   });
 
   it("effective bg matches FRA low (single source of truth)", () => {
     expect(CONTROL_COLORS.effective.bg).toBe(RATING_COLORS.low.bg);
   });
 
-  it("weak bg matches FRA critical (single source of truth)", () => {
-    expect(CONTROL_COLORS.weak.bg).toBe(RATING_COLORS.critical.bg);
+  it("ineffective bg matches FRA critical (single source of truth)", () => {
+    expect(CONTROL_COLORS.ineffective.bg).toBe(RATING_COLORS.critical.bg);
   });
 });

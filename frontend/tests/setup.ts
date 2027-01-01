@@ -23,6 +23,14 @@ Object.defineProperty(window, "matchMedia", {
   })),
 });
 
+// jsdom has no EventSource. Tests that need events can replace this one.
+class SilentEventSource extends EventTarget {
+  onmessage = null;
+  onerror = null;
+  close() {}
+}
+vi.stubGlobal("EventSource", SilentEventSource);
+
 Object.defineProperty(window, "location", {
   writable: true,
   value: {

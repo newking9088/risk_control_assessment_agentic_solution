@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
   createRoute: vi.fn(() => ({})),
+  createRootRouteWithContext: () => () => ({}),
   useNavigate: () => vi.fn(),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
