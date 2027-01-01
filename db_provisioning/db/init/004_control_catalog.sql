@@ -27,4 +27,3 @@ ALTER TABLE app.control_catalog ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON app.control_catalog
     USING (tenant_id = current_setting('app.current_tenant_id', true)::UUID);
 
-GRANT ALL ON app.control_catalog TO authenticator;
