@@ -114,6 +114,8 @@ export function AssessmentsPage() {
       api
         .get(filter === "shared" ? "/api/v1/assessments?shared_with_me=true" : "/api/v1/assessments")
         .then((r) => r.json()),
+    // The assessment pages change these values, so read them again on every visit.
+    refetchOnMount: "always",
   });
 
   const create = useMutation({

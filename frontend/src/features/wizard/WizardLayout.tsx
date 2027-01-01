@@ -43,6 +43,13 @@ const STEP_COMPONENTS: Record<number, React.ComponentType<StepProps>> = {
   7: StepSummary,
 };
 
+/** The date on this computer, as YYYY-MM-DD. toISOString would give the date in UTC. */
+function today() {
+  const now = new Date();
+  const part = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${part(now.getMonth() + 1)}-${part(now.getDate())}`;
+}
+
 interface Props {
   assessmentId: string;
   currentStep: number;
@@ -75,7 +82,12 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
 
   const advance = useMutation({
     mutationFn: (step: number) =>
-      api.patch(`/api/v1/assessments/${assessmentId}`, { current_step: step }).then((r) => r.json()),
+      api.patch(`/api/v1/assessments/${assessmentId}`, {
+        current_step: step,
+        ...(step === STEPS.length
+          ? { status: "complete", assessment_end_date: today() }
+          : { status: "in_progress" }),
+      }).then((r) => r.json()),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
   });
 
