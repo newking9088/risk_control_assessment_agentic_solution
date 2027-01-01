@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 744" width="880" height="744" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">What the model does and what code does in each step</title><desc id="d">Seven steps. The model summarizes, answers, and labels in steps 1 to 5. Code computes every rating. An analyst reviews each step.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="743" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="40" y="42" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">Step</text>
+<text x="264" y="42" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">The model reads and labels</text>
+<text x="560" y="42" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">Code checks and computes</text>
+<rect x="40" y="64" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="100.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">1. Preparation</text>
+<rect x="264" y="64" width="284" height="62" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="276" y="90" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Summarizes the document: overview,</text>
+<text x="276" y="110" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">fraud exposure, and profile</text>
+<rect x="560" y="64" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="90" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Checks the file, extracts text,</text>
+<text x="574" y="110" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">and picks passages by category</text>
+<polyline points="236,95 262,95" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,126 138,146" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="148" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="184.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">2. Questionnaire</text>
+<rect x="264" y="148" width="284" height="62" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="276" y="174" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Answers up to 96 questions,</text>
+<text x="276" y="194" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">with evidence for each</text>
+<rect x="560" y="148" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="174" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Asks 31 first. A yes decides which</text>
+<text x="574" y="194" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">of the other 65 to ask</text>
+<polyline points="236,179 262,179" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,210 138,230" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="232" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="268.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">3. Identify risks</text>
+<rect x="264" y="232" width="284" height="62" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="276" y="258" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Decides if each risk applies,</text>
+<text x="276" y="278" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">then writes the risk statement</text>
+<rect x="560" y="232" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="258" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Scores confidence, and flags a no</text>
+<text x="574" y="278" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">that the answers contradict</text>
+<polyline points="236,263 262,263" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,294 138,314" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="316" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="352.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">4. Inherent risk</text>
+<rect x="264" y="316" width="284" height="62" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="276" y="342" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Labels the likelihood and</text>
+<text x="276" y="362" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">five kinds of impact</text>
+<rect x="560" y="316" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="342" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Takes the worst impact, then</text>
+<text x="574" y="362" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">looks up the rating in a matrix</text>
+<polyline points="236,347 262,347" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,378 138,398" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="400" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="436.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">5. Evaluate controls</text>
+<rect x="264" y="400" width="284" height="62" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="276" y="426" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Scores the design and operation</text>
+<text x="276" y="446" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">of each control</text>
+<rect x="560" y="400" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="426" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Uses the weakest control as the</text>
+<text x="574" y="446" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">score for the risk</text>
+<polyline points="236,431 262,431" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,462 138,482" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="484" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="520.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">6. Residual risk</text>
+<rect x="560" y="484" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="510" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Looks up the rating in a second</text>
+<text x="574" y="530" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">matrix. No model is used</text>
+<polyline points="236,515 558,515" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="138,546 138,566" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="568" width="196" height="62" rx="8" fill="#f6f8fa" stroke="#818b98" stroke-width="1.5"/>
+<text x="138.0" y="604.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">7. Summary</text>
+<rect x="560" y="568" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="574" y="594" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">Builds the risk register</text>
+<text x="574" y="614" font-size="15" font-weight="400" fill="#1f2328" text-anchor="start">and the report</text>
+<polyline points="236,599 558,599" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="658" width="800" height="62" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="440.0" y="684.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">An analyst reviews every step</text>
+<text x="440.0" y="704.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">and can change any answer, risk, control, or rating before moving on</text>
+</svg>

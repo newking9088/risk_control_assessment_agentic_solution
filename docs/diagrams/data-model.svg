@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" height="560" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">Main tables</title><desc id="d">A tenant owns assessments, a taxonomy, and a control catalog. An assessment has a snapshot, documents, risks, and questionnaire answers. Documents have chunks, and risks have controls.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="559" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<rect x="320" y="24" width="240" height="62" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="440.0" y="50.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">tenants</text>
+<text x="440.0" y="70.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">one organization</text>
+<rect x="40" y="150" width="220" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="150.0" y="177.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">taxonomy_schemas</text>
+<text x="150.0" y="197.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">the risks to consider,</text>
+<text x="150.0" y="217.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">by version</text>
+<rect x="320" y="150" width="240" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="440.0" y="177.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">assessments</text>
+<text x="440.0" y="197.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">one business unit: status,</text>
+<text x="440.0" y="217.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">step, and overall ratings</text>
+<rect x="620" y="150" width="220" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="730.0" y="186.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">control_catalog</text>
+<text x="730.0" y="206.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">controls to choose from</text>
+<polyline points="440,86 440,148" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="360,86 360,118 150,118 150,148" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="520,86 520,118 730,118 730,148" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="35" y="300" width="192" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="131.0" y="327.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">ao_snapshots</text>
+<text x="131.0" y="347.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">summary and</text>
+<text x="131.0" y="367.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">profile of the unit</text>
+<rect x="242" y="300" width="192" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="338.0" y="327.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">assessment_documents</text>
+<text x="338.0" y="347.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">file name, type,</text>
+<text x="338.0" y="367.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">and size</text>
+<rect x="449" y="300" width="192" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="545.0" y="327.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">assessment_risks</text>
+<text x="545.0" y="347.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">labels, reasons,</text>
+<text x="545.0" y="367.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">and review flag</text>
+<rect x="656" y="300" width="192" height="82" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="752.0" y="327.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">qa_profiles</text>
+<text x="752.0" y="347.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">answers and</text>
+<text x="752.0" y="367.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">evidence</text>
+<path d="M440 232V266M131 266H752" stroke="#6e7781" stroke-width="1.5" fill="none"/>
+<polyline points="131,266 131,298" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="338,266 338,298" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="545,266 545,298" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="752,266 752,298" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="242" y="430" width="192" height="62" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="338.0" y="456.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">document_chunks</text>
+<text x="338.0" y="476.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">text, by category</text>
+<rect x="449" y="430" width="192" height="62" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="545.0" y="456.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">assessment_controls</text>
+<text x="545.0" y="476.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">scores and reasons</text>
+<polyline points="338,382 338,428" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="545,382 545,428" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="40" y="530" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Arrows mean one to many. ao_snapshots and qa_profiles have one row for each assessment.</text>
+</svg>

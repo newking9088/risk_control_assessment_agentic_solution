@@ -124,6 +124,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Diagrams match the script that draws them
+        run: python3 docs/scripts/draw_diagrams.py && git diff --exit-code docs/diagrams
       - name: actionlint
         run: |
           image=$(awk '$1 == "FROM" && $4 == "actionlint" {print $2}' .github/scanners/Dockerfile)

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 576" width="880" height="576" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">How one tenant&#x27;s data stays apart</title><desc id="d">The backend takes the tenant from the session, switches to a limited role, and sets the tenant. PostgreSQL then returns only that tenant&#x27;s rows.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="575" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M140.0 74V554" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M340.0 74V554" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M540.0 74V554" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M740.0 74V554" stroke="#d1d9e0" stroke-width="2"/>
+<rect x="52.0" y="24" width="176" height="50" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="140.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Browser</text>
+<rect x="252.0" y="24" width="176" height="50" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="340.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Sign-in service</text>
+<rect x="452.0" y="24" width="176" height="50" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="540.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Backend</text>
+<rect x="652.0" y="24" width="176" height="50" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="740.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">PostgreSQL</text>
+<polyline points="143.0,126 537.0,126" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="229.15" y="102" width="221.7" height="19" fill="#ffffff"/>
+<text x="340.0" y="117" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">request with a session cookie</text>
+<polyline points="537.0,176 343.0,176" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="372.95" y="152" width="134.1" height="19" fill="#ffffff"/>
+<text x="440.0" y="167" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">check the session</text>
+<polyline points="343.0,226 537.0,226" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="369.3" y="202" width="141.4" height="19" fill="#ffffff"/>
+<text x="440.0" y="217" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">user, role, tenant</text>
+<polyline points="543.0,276 737.0,276" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="572.95" y="252" width="134.1" height="19" fill="#ffffff"/>
+<text x="640.0" y="267" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">switch to rca_app</text>
+<polyline points="543.0,326 737.0,326" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="583.9" y="302" width="112.2" height="19" fill="#ffffff"/>
+<text x="640.0" y="317" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">set the tenant</text>
+<polyline points="543.0,376 737.0,376" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="616.75" y="352" width="46.5" height="19" fill="#ffffff"/>
+<text x="640.0" y="367" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">query</text>
+<rect x="604.0" y="406" width="256.0" height="32" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="732.0" y="427" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">keeps only rows of this tenant</text>
+<polyline points="737.0,476 543.0,476" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="620.4" y="452" width="39.2" height="19" fill="#ffffff"/>
+<text x="640.0" y="467" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">rows</text>
+<polyline points="537.0,526 143.0,526" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="305.8" y="502" width="68.4" height="19" fill="#ffffff"/>
+<text x="340.0" y="517" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">response</text>
+</svg>

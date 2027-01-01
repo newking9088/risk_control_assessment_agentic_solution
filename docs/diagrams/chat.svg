@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 376" width="880" height="376" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">Answering a chat question</title><desc id="d">The backend passes the model&#x27;s answer to the browser as it arrives, then saves both messages.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="375" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M140.0 74V354" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M340.0 74V354" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M540.0 74V354" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M740.0 74V354" stroke="#d1d9e0" stroke-width="2"/>
+<rect x="52.0" y="24" width="176" height="50" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="140.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Browser</text>
+<rect x="252.0" y="24" width="176" height="50" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="340.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Backend</text>
+<rect x="452.0" y="24" width="176" height="50" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="540.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Language model</text>
+<rect x="652.0" y="24" width="176" height="50" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="740.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">PostgreSQL</text>
+<polyline points="143.0,126 337.0,126" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="205.8" y="102" width="68.4" height="19" fill="#ffffff"/>
+<text x="240.0" y="117" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">question</text>
+<polyline points="343.0,176 537.0,176" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="405.8" y="152" width="68.4" height="19" fill="#ffffff"/>
+<text x="440.0" y="167" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">question</text>
+<polyline points="537.0,226 343.0,226" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="372.95" y="202" width="134.1" height="19" fill="#ffffff"/>
+<text x="440.0" y="217" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">answer, in pieces</text>
+<polyline points="337.0,276 143.0,276" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="143.75" y="252" width="192.5" height="19" fill="#ffffff"/>
+<text x="240.0" y="267" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">each piece, as it arrives</text>
+<polyline points="343.0,326 737.0,326" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="418.2" y="302" width="243.6" height="19" fill="#ffffff"/>
+<text x="540.0" y="317" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">save the question and the answer</text>
+</svg>

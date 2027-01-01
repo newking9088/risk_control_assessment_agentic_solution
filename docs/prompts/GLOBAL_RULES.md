@@ -22,7 +22,7 @@ Use GitHub-flavored markdown tables whenever content is comparable, enumerable, 
 
 ## Rule 3 — Diagrams
 
-Reference the D2 diagrams in `docs/diagrams/` (rendered SVGs in `docs/diagrams/svg/`). Where a new diagram is needed inline, use a fenced Mermaid block (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram`). Every major section must include at least one diagram. Keep diagrams legible (≤ 25 nodes); split into multiple diagrams if larger.
+Reference the diagrams in `docs/diagrams/`. Where a new diagram is needed inline, use a fenced Mermaid block (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram`). Every major section must include at least one diagram. Keep diagrams legible (≤ 25 nodes); split into multiple diagrams if larger.
 
 ## Rule 4 — Two deployment plans side-by-side
 

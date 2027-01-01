@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 590" width="880" height="590" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">Architecture</title><desc id="d">The browser talks to nginx, which serves the app and routes API calls to the backend and the sign-in service. The backend uses PostgreSQL, Redis, and a language model.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="589" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<rect x="300" y="24" width="280" height="62" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="440.0" y="50.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Browser</text>
+<text x="440.0" y="70.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">React app</text>
+<polyline points="440,86 440,130" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="300" y="132" width="280" height="62" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="440.0" y="158.5" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">nginx</text>
+<text x="440.0" y="178.5" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">serves the app, routes API calls</text>
+<polyline points="360,194 360,226 170,226 170,262" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="186" y="218" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">/api/auth</text>
+<polyline points="520,194 520,226 620,226 620,262" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="536" y="218" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">/api</text>
+<rect x="40" y="264" width="260" height="84" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="170.0" y="292.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Sign-in service</text>
+<text x="170.0" y="312.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">Better Auth</text>
+<text x="170.0" y="332.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">sessions and passwords</text>
+<rect x="420" y="264" width="420" height="84" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="630.0" y="292.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Backend</text>
+<text x="630.0" y="312.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">FastAPI</text>
+<text x="630.0" y="332.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">workflow, roles, scoring, and calls to the model</text>
+<polyline points="420,306 302,306" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="361" y="297" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">checks session</text>
+<polyline points="120,348 120,430" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="460,348 460,388 220,388 220,430" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="236" y="380" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">one tenant at a time</text>
+<polyline points="530,348 530,430" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<polyline points="735,348 735,430" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="725" y="394" font-size="14" font-weight="400" fill="#59636e" text-anchor="end">labels and text</text>
+<rect x="40" y="432" width="260" height="84" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="170.0" y="460.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">PostgreSQL</text>
+<text x="170.0" y="480.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">assessments and ratings,</text>
+<text x="170.0" y="500.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">with row-level security</text>
+<rect x="420" y="432" width="200" height="84" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="520.0" y="460.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Redis</text>
+<text x="520.0" y="480.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">live updates to</text>
+<text x="520.0" y="500.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">open screens</text>
+<rect x="640" y="432" width="200" height="84" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="740.0" y="460.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Language model</text>
+<text x="740.0" y="480.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">any service with an</text>
+<text x="740.0" y="500.0" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">OpenAI-style API</text>
+<rect x="40" y="546" width="16" height="14" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="64" y="558" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">what a person uses</text>
+<rect x="212" y="546" width="16" height="14" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="236" y="558" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">application</text>
+<rect x="335" y="546" width="16" height="14" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="359" y="558" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">stored data</text>
+<rect x="458" y="546" width="16" height="14" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="482" y="558" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">language model, outside the system</text>
+</svg>

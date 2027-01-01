@@ -27,7 +27,7 @@ This tool does the first draft of that work in minutes and keeps it consistent, 
 - **Applicable risks** selected from your taxonomy, each with a standardized risk statement, evidence, and a confidence score.
 - **Inherent, control, and residual ratings** from transparent matrices, not opaque model output.
 - **A human-review flag** when the model and the evidence disagree.
-- **Multi-tenant isolation** enforced in the database, role-based access, collaboration, approvals, and an audit trail.
+- **Multi-tenant isolation** enforced in the database, role-based access, collaboration, and approvals.
 - **Bring your own data:** upload your taxonomy and control library as spreadsheets.
 
 ## The 7-step wizard
@@ -46,7 +46,7 @@ A step-by-step walkthrough with sample inputs is in the [User Guide](docs/USER_G
 
 ## Architecture
 
-![Logical architecture](docs/diagrams/svg/02a_plan_a_logical.svg)
+![The browser talks to nginx, which routes calls to the sign-in service and the backend. The backend uses PostgreSQL, Redis, and a language model.](docs/diagrams/architecture.svg)
 
 | Layer | Technology |
 |-------|-----------|
@@ -62,7 +62,7 @@ Highlights: **tenant isolation in Postgres RLS** rather than in application code
 
 This is a set of **deterministic pipelines with single-shot LLM calls**, not an autonomous agent. That is deliberate: assessments are records people sign and auditors challenge.
 
-![AI pipeline](docs/diagrams/svg/02g_ai_pipeline.svg)
+![Seven steps. The model reads and labels in steps 1 to 5, code computes every rating, and an analyst reviews every step.](docs/diagrams/assessment-steps.svg)
 
 - **The LLM classifies and explains; code decides the number.** Models choose from closed label sets, labels are validated, and ratings come from lookup matrices, so results are reproducible.
 - **Two-pass questionnaire.** A small mandatory profile triggers only the relevant situational questions.
@@ -175,9 +175,15 @@ docs/
   RUNBOOK.md        Operations
   ADR/              Architecture decision records
   samples/          Synthetic sample packs: banking, ecommerce, insurance
-  diagrams/         D2 sources and rendered SVGs
+  diagrams/         Diagrams, drawn by scripts/draw_diagrams.py
 .github/workflows/  CI (lint, test, build), security scans, image build
 ```
+
+## Known gaps
+
+- Changes are not written to the audit log yet ([#31](../../issues/31)).
+- The text of an uploaded file is kept, but not the file ([#32](../../issues/32)).
+- The quality of the model's risk and control suggestions has not been measured ([#26](../../issues/26)).
 
 ## Roadmap
 

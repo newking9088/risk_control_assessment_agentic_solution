@@ -110,7 +110,7 @@ This eliminates hallucinated file paths and keeps all citations to real code.
 ## Quality checklist before final assembly
 
 - [ ] Every `inline code` reference is a real file/table/route in the repo
-- [ ] Every diagram renders (D2 diagrams via `bash docs/scripts/render_d2.sh --svg`; any inline Mermaid in GitHub markdown preview)
+- [ ] Every diagram renders (`python docs/scripts/draw_diagrams.py`; any inline Mermaid in GitHub markdown preview)
 - [ ] All forward-looking KPIs marked `target`
 - [ ] Every ADR has all 6 fields: Status, Context, Options, Decision, Rationale, Consequences
 - [ ] Requirements traceability matrix covers all 26 REQ-IDs

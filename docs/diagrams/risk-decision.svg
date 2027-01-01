@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 676" width="880" height="676" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="t">Deciding whether a risk applies</title><desc id="d">For each risk, the model decides and gives evidence. Code compares that with the questionnaire and flags a contradiction. The analyst makes the final change.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6e7781"/></marker></defs>
+<rect x=".5" y=".5" width="879" height="675" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M140.0 74V654" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M340.0 74V654" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M540.0 74V654" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M740.0 74V654" stroke="#d1d9e0" stroke-width="2"/>
+<rect x="52.0" y="24" width="176" height="50" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="140.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Browser</text>
+<rect x="252.0" y="24" width="176" height="50" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="340.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Backend</text>
+<rect x="452.0" y="24" width="176" height="50" rx="8" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="540.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">Language model</text>
+<rect x="652.0" y="24" width="176" height="50" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="740.0" y="54.0" font-size="16" font-weight="600" fill="#1f2328" text-anchor="middle">PostgreSQL</text>
+<polyline points="143.0,126 337.0,126" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="143.75" y="102" width="192.5" height="19" fill="#ffffff"/>
+<text x="240.0" y="117" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">find the risks that apply</text>
+<polyline points="343.0,176 737.0,176" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="403.6" y="152" width="272.8" height="19" fill="#ffffff"/>
+<text x="540.0" y="167" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">load the profile, answers, and risks</text>
+<polyline points="343.0,226 537.0,226" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="358.35" y="202" width="163.29999999999998" height="19" fill="#ffffff"/>
+<text x="440.0" y="217" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">does this risk apply?</text>
+<polyline points="537.0,276 343.0,276" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="365.65" y="252" width="148.7" height="19" fill="#ffffff"/>
+<text x="440.0" y="267" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">yes or no, evidence</text>
+<rect x="174.0" y="306" width="332.0" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="340.0" y="327" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">flag a no if two or more answers say yes</text>
+<polyline points="343.0,376 537.0,376" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="365.65" y="352" width="148.7" height="19" fill="#ffffff"/>
+<text x="440.0" y="367" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">write the statement</text>
+<polyline points="537.0,426 343.0,426" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="383.9" y="402" width="112.2" height="19" fill="#ffffff"/>
+<text x="440.0" y="417" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">risk statement</text>
+<rect x="177.8" y="456" width="324.4" height="32" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="340.0" y="477" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">check the wording, score the confidence</text>
+<polyline points="343.0,526 737.0,526" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="480.25" y="502" width="119.5" height="19" fill="#ffffff"/>
+<text x="540.0" y="517" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">save the result</text>
+<polyline points="337.0,576 143.0,576" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="172.95" y="552" width="134.1" height="19" fill="#ffffff"/>
+<text x="240.0" y="567" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">risks, with flags</text>
+<polyline points="143.0,626 337.0,626" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="172.95" y="602" width="134.1" height="19" fill="#ffffff"/>
+<text x="240.0" y="617" font-size="14" font-weight="400" fill="#1f2328" text-anchor="middle">analyst&#x27;s changes</text>
+</svg>

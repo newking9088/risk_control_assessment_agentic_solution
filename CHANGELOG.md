@@ -18,6 +18,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Chat messages belong to a tenant. Messages written before this change can't be read through the application
 - Existing databases need `017_tenant_isolation.sql`. Run `make db-schema`
 
+### Changed in the docs
+- Eight new diagrams replace 19 that were too small to read or showed things the code does not have
+- The README lists known gaps: no audit log entries, and uploaded files are not stored
+
 ### Changed in CI
 - One CI workflow tests every part and builds all three images on each pull request. It replaces four test workflows and three deploy workflows that only printed a message
 - Images are pinned in the GitOps repository only where `GITOPS_REPOSITORY` is set

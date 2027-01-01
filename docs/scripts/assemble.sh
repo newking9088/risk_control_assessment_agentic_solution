@@ -9,10 +9,9 @@
 # Prerequisites:
 #   All section output files present in docs/output/
 #   For --pdf:
-#     d2 CLI   — https://d2lang.com/tour/install
 #     pandoc   — https://pandoc.org/installing.html
 #     xelatex  — TeX Live / MiKTeX
-#     (D2 diagrams are pre-rendered to PNG; no mermaid-filter required)
+#     rsvg-convert, which pandoc uses for the SVG diagrams
 
 set -euo pipefail
 
@@ -63,11 +62,7 @@ echo "  Words: ${WC} (~${PAGES} pages)"
 
 if [[ "${1:-}" == "--pdf" ]]; then
   echo ""
-  echo "Step 1 — Rendering D2 diagrams to PNG..."
-  bash docs/scripts/render_d2.sh
-
-  echo ""
-  echo "Step 2 — Converting to PDF..."
+  echo "Converting to PDF..."
   FINAL_PDF="${OUTPUT_DIR}/RCA_Architecture_${DATE}.pdf"
 
   if ! command -v pandoc &>/dev/null; then
@@ -75,9 +70,9 @@ if [[ "${1:-}" == "--pdf" ]]; then
     exit 1
   fi
 
-  # Swap SVG → PNG and fix paths to be relative to project root (pandoc CWD)
+  # Make the diagram paths relative to project root (pandoc CWD)
   PDF_MD="${OUTPUT_DIR}/_pdf_tmp_${DATE}.md"
-  sed 's|\.\./diagrams/svg/\([^)]*\)\.svg|docs/diagrams/png/\1.png|g' "$FINAL_MD" > "$PDF_MD"
+  sed 's|\.\./diagrams/|docs/diagrams/|g' "$FINAL_MD" > "$PDF_MD"
 
   pandoc "$PDF_MD" \
     --from markdown+pipe_tables+fenced_code_blocks \

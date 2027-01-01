@@ -253,7 +253,7 @@ Click **"Download Report"** to save the summary as a PDF or document. The report
 ## Key Principles
 
 **Override with rationale.**
-Every AI override is logged alongside the AI's original recommendation. This creates a defensible, auditable record for regulators, internal audit, and future reassessments.
+Give a reason for each override. The reason is saved with the rating. A full history of changes is not recorded yet.
 
 **Auto-save is always on.**
 Every answer, toggle, rating edit, and rationale change is saved immediately. You can close the browser and return to any in-progress assessment at any time without losing work.
