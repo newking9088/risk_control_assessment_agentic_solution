@@ -109,6 +109,7 @@
 }
 
 .assessmentLabel {
+  @media (max-width: 1500px) { display: none; }
   max-width: 180px;
   font-size: 0.73rem;
   color: #64748b;
@@ -213,4 +214,15 @@
   height: 1px;
   background: #f1f5f9;
   margin: 0.25rem 0;
+}
+
+.demo {
+  flex-shrink: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
 }

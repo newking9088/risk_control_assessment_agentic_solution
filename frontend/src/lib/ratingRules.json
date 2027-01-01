@@ -1,0 +1,15 @@
+{
+  "likelihood": ["Unlikely", "Possible", "Likely", "Almost Certain"],
+  "levels": ["Low", "Medium", "High", "Very High"],
+  "inherentByImpactThenLikelihood": [
+    ["Low", "Low", "Medium", "Medium"],
+    ["Low", "Medium", "Medium", "High"],
+    ["Medium", "Medium", "High", "Very High"],
+    ["Medium", "High", "Very High", "Very High"]
+  ],
+  "residualByControlThenInherent": {
+    "Effective": ["Low", "Low", "Medium", "High"],
+    "Moderately Effective": ["Low", "Medium", "High", "Very High"],
+    "Ineffective": ["Medium", "High", "Very High", "Very High"]
+  }
+}

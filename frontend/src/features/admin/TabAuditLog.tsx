@@ -16,11 +16,10 @@ interface AuditEvent {
 }
 
 interface Insights {
-  failed_logins: number;
   risk_overrides: number;
   downgrades: number;
   downgrade_pct: number;
-  llm_cost_usd: number;
+  model_calls: number;
   active_users: number;
   assessments_saved: number;
   top_overriders: Array<{
@@ -32,17 +31,13 @@ interface Insights {
   }>;
 }
 
-const EVENT_TYPES = [
-  "Login", "Logout", "User Created", "User Updated",
-  "Assessment Created", "Assessment Saved", "Risk Override",
-  "LLM Call", "Cache Cleared", "Role Changed", "Approval Submitted",
-];
 const EVENT_TYPE_KEYS = [
-  "login", "logout", "user_created", "user_updated",
-  "assessment_created", "assessment_saved", "risk_override",
-  "llm_call", "cache_cleared", "role_changed", "approval_submitted",
+  "assessment_created", "assessment_saved", "assessment_archived", "document_uploaded",
+  "risk_override", "risk_downgrade", "llm_call", "taxonomy_uploaded", "controls_uploaded",
+  "user_created", "user_updated", "role_changed", "approval_submitted",
 ];
-const ENTITY_TYPES = ["user", "assessment", "llm", "role", "system"];
+const eventLabel = (key: string) => (key === "llm_call" ? "Model call" : key.replace(/_/g, " "));
+const ENTITY_TYPES = ["assessment", "risk", "control", "document", "taxonomy", "user", "role", "approval"];
 const TIME_RANGES = [
   { label: "Last 7 days",  days: 7 },
   { label: "Last 30 days", days: 30 },
@@ -156,11 +151,6 @@ export function TabAuditLog() {
 
         <div className={styles.metricsRow}>
           <div className={styles.metricTile}>
-            <div className={styles.metricIcon}>⚠️</div>
-            <div className={styles.metricValue}>{insights?.failed_logins ?? 0}</div>
-            <div className={styles.metricLabel}>Failed Logins</div>
-          </div>
-          <div className={styles.metricTile}>
             <div className={styles.metricIcon}>📋</div>
             <div className={styles.metricValue}>{insights?.risk_overrides ?? 0}</div>
             <div className={styles.metricLabel}>Risk Overrides</div>
@@ -171,9 +161,9 @@ export function TabAuditLog() {
             <div className={styles.metricLabel}>Downgrades ({insights?.downgrade_pct ?? 0}%)</div>
           </div>
           <div className={styles.metricTile}>
-            <div className={styles.metricIcon}>💰</div>
-            <div className={styles.metricValue}>${(insights?.llm_cost_usd ?? 0).toFixed(2)}</div>
-            <div className={styles.metricLabel}>LLM Cost (USD)</div>
+            <div className={styles.metricIcon}>🤖</div>
+            <div className={styles.metricValue}>{insights?.model_calls ?? 0}</div>
+            <div className={styles.metricLabel}>Model steps run</div>
           </div>
           <div className={styles.metricTile}>
             <div className={styles.metricIcon}>👥</div>
@@ -229,9 +219,7 @@ export function TabAuditLog() {
           onChange={(e) => setEventType(e.target.value)}
         >
           <option value="">All Event Types</option>
-          {EVENT_TYPES.map((label, i) => (
-            <option key={EVENT_TYPE_KEYS[i]} value={EVENT_TYPE_KEYS[i]}>{label}</option>
-          ))}
+          {EVENT_TYPE_KEYS.map((key) => <option key={key} value={key}>{eventLabel(key)}</option>)}
         </select>
 
         <select

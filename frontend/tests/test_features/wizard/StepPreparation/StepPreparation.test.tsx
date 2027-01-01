@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi } from "vitest";
 
@@ -90,5 +90,30 @@ describe("StepPreparation — onValidChange", () => {
     const onValidChange = vi.fn();
     setup(mockAssessmentFull, onValidChange);
     await waitFor(() => expect(onValidChange).toHaveBeenCalledWith(true));
+  });
+});
+
+describe("StepPreparation: typing while an earlier field is saved", () => {
+  it("keeps the text of the next field when the assessment loads again", async () => {
+    let saved: object = mockAssessmentEmpty;
+    setup(mockAssessmentEmpty);
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
+      Promise.resolve({ json: () => Promise.resolve(/taxonomy|documents/.test(url) ? [] : saved), ok: true }));
+    (api.patch as ReturnType<typeof vi.fn>).mockImplementation((_url: string, body: object) => {
+      saved = { ...saved, ...body };
+      return Promise.resolve({ json: () => Promise.resolve(saved), ok: true });
+    });
+
+    const unit = await screen.findByPlaceholderText("e.g. UNIT-001");
+    const business = screen.getByPlaceholderText("e.g. Commerce");
+    fireEvent.change(unit, { target: { value: "UNIT-900" } });
+    fireEvent.blur(unit);
+    fireEvent.change(business, { target: { value: "Commerce" } });
+
+    const loads = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
+    await waitFor(() => expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(loads));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(business).toHaveValue("Commerce");
+    expect(unit).toHaveValue("UNIT-900");
   });
 });

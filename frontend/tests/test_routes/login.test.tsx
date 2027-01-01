@@ -40,7 +40,7 @@ describe("LoginPage", () => {
   });
 
   it("shows an error and stays on the page when sign-in fails", async () => {
-    mockSignIn.mockRejectedValueOnce(new Error("refused"));
+    mockSignIn.mockRejectedValueOnce(new Error("Invalid email or password. Please try again."));
     await submit("analyst@example.com", "wrong");
     expect(await screen.findByText(/Invalid email or password/)).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();

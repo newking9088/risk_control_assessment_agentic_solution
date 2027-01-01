@@ -1,43 +1,47 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { getSession, signIn, signOut } from "@/lib/auth";
 
-vi.mock("@/lib/auth", () => ({
-  signIn: vi.fn(),
-  signOut: vi.fn(),
-  getSession: vi.fn(),
-}));
+function answer(status: number, body: unknown) {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: status < 400,
+    status,
+    json: () => Promise.resolve(body),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
 
-import { signIn, signOut, getSession } from "@/lib/auth";
+afterEach(() => vi.unstubAllGlobals());
 
-describe("auth utilities", () => {
-  it("signIn resolves with a session on valid credentials", async () => {
-    (signIn as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      id: "s1",
-      userId: "u1",
-      email: "analyst@example.com",
-      role: "analyst",
-      tenantId: "t1",
-    });
-    const session = await signIn("analyst@example.com", "Password1!");
-    expect(session).toMatchObject({ email: "analyst@example.com", role: "analyst" });
+describe("signing in", () => {
+  it("accepts the answer that the sign-in service gives, which has no session in it", async () => {
+    const fetchMock = answer(200, { redirect: false, token: "t", user: { id: "u1" } });
+    await expect(signIn("analyst@example.com", "example-password")).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/sign-in/email");
   });
 
-  it("signIn rejects with an error on invalid credentials", async () => {
-    (signIn as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error("Invalid email or password")
-    );
-    await expect(signIn("bad@example.com", "wrong")).rejects.toThrow(
-      "Invalid email or password"
-    );
+  it("says that the password is wrong only when it is", async () => {
+    answer(401, {});
+    await expect(signIn("analyst@example.com", "wrong")).rejects.toThrow(/Invalid email or password/);
+    answer(502, {});
+    await expect(signIn("analyst@example.com", "right")).rejects.toThrow(/not available/);
+  });
+});
+
+describe("the session", () => {
+  it("has the role and tenant of the person", async () => {
+    answer(200, { session: { id: "s1" }, user: { id: "u1", email: "a@example.com", role: "analyst", tenantId: "t1" } });
+    expect(await getSession()).toEqual({ id: "s1", userId: "u1", email: "a@example.com", role: "analyst", tenantId: "t1" });
   });
 
-  it("getSession returns null when no active session", async () => {
-    (getSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
-    const session = await getSession();
-    expect(session).toBeNull();
+  it("is null for someone who is not signed in", async () => {
+    answer(200, null);
+    expect(await getSession()).toBeNull();
   });
 
-  it("signOut resolves without error", async () => {
-    (signOut as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
-    await expect(signOut()).resolves.toBeUndefined();
+  it("ends at the sign-in service", async () => {
+    const fetchMock = answer(200, { success: true });
+    await signOut();
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/sign-out", expect.objectContaining({ method: "POST" }));
   });
 });

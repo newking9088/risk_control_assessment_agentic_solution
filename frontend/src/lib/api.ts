@@ -9,7 +9,7 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
-    throw new Error(err?.error?.message ?? res.statusText);
+    throw new Error(err?.error?.message ?? (typeof err?.detail === "string" ? err.detail : res.statusText));
   }
   return res;
 }

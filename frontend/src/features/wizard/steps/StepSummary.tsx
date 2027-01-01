@@ -6,6 +6,8 @@ import {
 import { AlertTriangle, ShieldCheck, TrendingDown, ClipboardList, Link2, ShieldOff } from "lucide-react";
 import clsx from "clsx";
 import { api } from "@/lib/api";
+import { riskLabel } from "@/lib/riskLabel";
+import { inherentRating, overallImpact, residualRating, weakest, type ControlRating } from "@/lib/ratings";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
 
@@ -33,52 +35,9 @@ interface Control {
   overall_effectiveness: string | null;
 }
 
-// ── Scoring (mirrors Steps 4 & 6) ────────────────────────────
-const IR_MATRIX: number[][] = [
-  [0, 0, 0, 0, 0],
-  [0, 1, 1, 2, 2],
-  [0, 1, 2, 3, 3],
-  [0, 2, 3, 3, 4],
-  [0, 2, 3, 4, 4],
-];
-
 const SCORE_LABELS: Record<number, string> = {
   1: "Low", 2: "Medium", 3: "High", 4: "Very High",
 };
-
-const EFF_SCORE: Record<string, number> = {
-  "Effective": 3, "Moderately Effective": 2, "Ineffective": 1,
-};
-
-function computeOverallImpact(r: Risk): number | null {
-  const vals = [r.financial_impact, r.regulatory_impact, r.legal_impact, r.customer_impact, r.reputational_impact]
-    .filter((v): v is number => v !== null);
-  return vals.length > 0 ? Math.max(...vals) : null;
-}
-
-function computeInherentRating(r: Risk): number | null {
-  const lh = r.likelihood_score;
-  const impact = computeOverallImpact(r);
-  if (lh === null || impact === null) return null;
-  return IR_MATRIX[lh]?.[impact] ?? null;
-}
-
-function computeResidualRating(inherent: number | null, ctrlEff: string | null): number | null {
-  if (inherent === null) return null;
-  const reduction = ctrlEff === "Effective" ? 2 : ctrlEff === "Moderately Effective" ? 1 : 0;
-  return Math.max(1, inherent - reduction);
-}
-
-function aggregateCtrlEff(ctrlList: Control[]): string | null {
-  const scores = ctrlList
-    .map(c => EFF_SCORE[c.overall_effectiveness ?? ""] ?? 0)
-    .filter(s => s > 0);
-  if (scores.length === 0) return null;
-  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  if (avg >= 2.5) return "Effective";
-  if (avg >= 1.5) return "Moderately Effective";
-  return "Ineffective";
-}
 
 function sourceToL1(source: "EXT" | "INT"): string {
   return source === "EXT" ? "External Fraud" : "Internal/Insider Fraud/Risk";
@@ -133,16 +92,16 @@ const SCORE_COLORS: Record<number, string> = {
 const TYPE_PALETTE = ["#2563eb", "#7c3aed", "#059669", "#ea580c", "#0891b2", "#94a3b8"];
 
 // ── CSV export ────────────────────────────────────────────────
-function exportCSV(risks: Risk[], ctrlEffMap: Record<string, string | null>) {
+function exportCSV(risks: Risk[], ctrlEffMap: Record<string, ControlRating | null>) {
   const headers = ["L1 Risk", "L2 (Category)", "L3 (Name)", "Likelihood Score", "Overall Impact", "Inherent Rating", "Control Effectiveness", "Residual Rating"];
   const rows = risks.map(r => {
-    const impact   = computeOverallImpact(r);
-    const inherent = computeInherentRating(r);
+    const impact   = overallImpact(r);
+    const inherent = inherentRating(r.likelihood_score, overallImpact(r));
     const ctrlEff  = ctrlEffMap[r.id] ?? null;
-    const residual = computeResidualRating(inherent, ctrlEff);
+    const residual = residualRating(inherent, ctrlEff);
     return [
       sourceToL1(r.source), r.category,
-      r.taxonomy_risk_id ? `${r.taxonomy_risk_id} — ${r.name}` : r.name,
+      riskLabel(r),
       r.likelihood_score ?? "—",
       impact   !== null ? SCORE_LABELS[impact]   : "—",
       inherent !== null ? SCORE_LABELS[inherent] : "—",
@@ -179,21 +138,21 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
   const risks = allRisks.filter(r => r.applicable === true);
 
   // ── Per-risk maps ─────────────────────────────────────────
-  const ctrlEffMap: Record<string, string | null> = {};
+  const ctrlEffMap: Record<string, ControlRating | null> = {};
   risks.forEach(r => {
-    ctrlEffMap[r.id] = aggregateCtrlEff(controls.filter(c => c.risk_id === r.id));
+    ctrlEffMap[r.id] = weakest(controls.filter(c => c.risk_id === r.id).map(c => c.overall_effectiveness));
   });
 
   const inherentScores = risks
-    .map(r => computeInherentRating(r))
+    .map(r => inherentRating(r.likelihood_score, overallImpact(r)))
     .filter((s): s is number => s !== null);
   const residualScores = risks
-    .map(r => computeResidualRating(computeInherentRating(r), ctrlEffMap[r.id] ?? null))
+    .map(r => residualRating(inherentRating(r.likelihood_score, overallImpact(r)), ctrlEffMap[r.id] ?? null))
     .filter((s): s is number => s !== null);
 
   const worstInherent  = inherentScores.length  > 0 ? Math.max(...inherentScores)  : null;
   const worstResidual  = residualScores.length  > 0 ? Math.max(...residualScores)  : null;
-  const overallCtrlEff = aggregateCtrlEff(controls);
+  const overallCtrlEff = weakest(controls.map(c => c.overall_effectiveness));
 
   // ── KPI counters ──────────────────────────────────────────
   const highVeryHighInherent = inherentScores.filter(s => s >= 3).length;
@@ -241,12 +200,6 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
     name, value, color: TYPE_PALETTE[i % TYPE_PALETTE.length],
   }));
 
-  function handlePDF() {
-    document.body.classList.add("pdf-capture-active");
-    window.print();
-    setTimeout(() => document.body.classList.remove("pdf-capture-active"), 1000);
-  }
-
   const RADIAN = Math.PI / 180;
   const renderLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: {
     cx: number; cy: number; midAngle: number;
@@ -277,8 +230,8 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
               onClick={() => exportCSV(risks, ctrlEffMap)}>
               ⬇ Export CSV
             </button>
-            <button type="button" className={styles.smPdfBtn} onClick={handlePDF}>
-              🖨 Download PDF
+            <button type="button" className={styles.smPdfBtn} onClick={() => window.print()}>
+              Print or save as PDF
             </button>
           </div>
         </div>
@@ -446,10 +399,10 @@ export function StepSummary({ assessmentId, onValidChange }: StepProps) {
               </thead>
               <tbody>
                 {risks.map(r => {
-                  const inherent = computeInherentRating(r);
+                  const inherent = inherentRating(r.likelihood_score, overallImpact(r));
                   const ctrlEff  = ctrlEffMap[r.id] ?? null;
-                  const residual = computeResidualRating(inherent, ctrlEff);
-                  const l3Label  = r.taxonomy_risk_id ? `${r.taxonomy_risk_id} — ${r.name}` : r.name;
+                  const residual = residualRating(inherent, ctrlEff);
+                  const l3Label  = riskLabel(r);
                   return (
                     <tr key={r.id} className={styles.rrFlatRow}>
                       <td className={styles.rrCellL1}>{sourceToL1(r.source)}</td>

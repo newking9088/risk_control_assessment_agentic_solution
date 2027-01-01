@@ -267,9 +267,7 @@ export function ControlsLibraryPage() {
       </div>
 
       <footer className={styles.footer}>
-        © 2026 Risk &amp; Control Assessment Platform. All rights reserved.
-        &nbsp;|&nbsp;<a href="#">Privacy policy</a>
-        &nbsp;|&nbsp;<a href="#">Terms and conditions</a>
+        Risk &amp; Control Assessment Platform
       </footer>
 
       <ChatWidget />

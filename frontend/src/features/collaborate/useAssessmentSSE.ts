@@ -65,14 +65,15 @@ export function useAssessmentSSE(
   }, [assessmentId, currentUserId, qc]);
 
   useEffect(() => {
-    if (!assessmentId) return;
+    // Until it is known who this is, a person's own changes would look like someone else's.
+    if (!assessmentId || !currentUserId) return;
     mountedRef.current = true;
     connect();
     return () => {
       mountedRef.current = false;
       esRef.current?.close();
     };
-  }, [connect, assessmentId]);
+  }, [connect, assessmentId, currentUserId]);
 
   return { isConnected, lastEvent };
 }

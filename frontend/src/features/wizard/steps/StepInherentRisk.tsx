@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DollarSign, ClipboardCheck, Scale, Users, Star } from "lucide-react";
 import { api } from "@/lib/api";
+import { highest, inherentRating } from "@/lib/ratings";
+import { SuggestButton } from "../SuggestButton";
 import clsx from "clsx";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
@@ -27,6 +29,7 @@ interface RiskRecord {
   legal_rationale: string | null;
   customer_rationale: string | null;
   reputational_rationale: string | null;
+  inherent_rationale: string | null;
 }
 
 const LIKELIHOOD_LABELS: Record<number, string> = {
@@ -37,15 +40,6 @@ const IMPACT_LABELS: Record<number, string> = {
   1: "Low", 2: "Medium", 3: "High", 4: "Very High",
 };
 
-// 4×4 matrix [likelihood 1-4][impact 1-4] → inherent rating 1-4
-const IR_MATRIX: number[][] = [
-  [0, 0, 0, 0, 0],  // padding
-  [0, 1, 1, 2, 2],  // likelihood 1
-  [0, 1, 2, 3, 3],  // likelihood 2
-  [0, 2, 3, 3, 4],  // likelihood 3
-  [0, 2, 3, 4, 4],  // likelihood 4
-];
-
 type DimIcon = typeof DollarSign;
 const IMPACT_DIMS: { key: DimKey; label: string; Icon: DimIcon }[] = [
   { key: "financial",     label: "Financial",     Icon: DollarSign    },
@@ -54,6 +48,8 @@ const IMPACT_DIMS: { key: DimKey; label: string; Icon: DimIcon }[] = [
   { key: "customer",     label: "Customer",       Icon: Users         },
   { key: "reputational", label: "Reputational",   Icon: Star          },
 ];
+
+const scoreField = (dim: DimKey) => (dim === "likelihood" ? "likelihood_score" : `${dim}_impact` as const);
 
 type SourceFilter = "ALL" | "EXT" | "INT";
 
@@ -78,15 +74,7 @@ function impactLabel(score: number | null): string {
 }
 
 function computeOverallImpact(scores: Record<string, number | null>): number | null {
-  const vals = IMPACT_DIMS
-    .map((d) => scores[d.key])
-    .filter((v): v is number => v !== null);
-  return vals.length > 0 ? Math.max(...vals) : null;
-}
-
-function computeInherentRating(likelihood: number | null, impact: number | null): number | null {
-  if (likelihood === null || impact === null) return null;
-  return IR_MATRIX[likelihood]?.[impact] ?? null;
+  return highest(IMPACT_DIMS.map((d) => scores[d.key]));
 }
 
 function isFullyRated(r: RiskRecord): boolean {
@@ -119,6 +107,9 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
   // Local state: scores and rationales per risk per dim (for optimistic UI)
   const [localScores, setLocalScores]         = useState<Record<string, Record<string, number | null>>>({});
   const [localRationales, setLocalRationales] = useState<Record<string, Record<string, string>>>({});
+
+  // Goes up when the model has replaced the saved answers, so that the page reads them again.
+  const [reloads, setReloads] = useState(0);
 
   // Hydrate from server — only populate risks not yet in local state,
   // so that a refetch after mutation does not overwrite in-progress edits.
@@ -155,7 +146,7 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
       });
       return next;
     });
-  }, [allRisks]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allRisks, reloads]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-select first unrated risk
   useEffect(() => {
@@ -207,8 +198,9 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
   function commitScore(riskId: string, dim: DimKey) {
     const value = localScores[riskId]?.[dim];
     if (value === null || value === undefined) return;
-    const field = dim === "likelihood" ? "likelihood_score" : `${dim}_impact`;
-    patchRisk.mutate({ id: riskId, body: { [field]: value } });
+    const saved = allRisks.find((r) => r.id === riskId)?.[scoreField(dim)];
+    if (value === saved) return;
+    patchRisk.mutate({ id: riskId, body: { [scoreField(dim)]: value } });
   }
 
   function handleRationaleChange(riskId: string, dim: DimKey, value: string) {
@@ -227,7 +219,7 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
   function riskComputedRating(riskId: string): number | null {
     const likelihood = getScore(riskId, "likelihood");
     const overall    = computeOverallImpact(localScores[riskId] ?? {});
-    return computeInherentRating(likelihood, overall);
+    return inherentRating(likelihood, overall);
   }
 
   const sidebarRisks = risks.filter((r) => sourceFilter === "ALL" || r.source === sourceFilter);
@@ -269,7 +261,7 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
   const selLikelihood    = selected ? getScore(selected.id, "likelihood") : null;
   const selImpactScores  = selected ? localScores[selected.id] ?? {} : {};
   const selOverallImpact = computeOverallImpact(selImpactScores);
-  const selInherentRating = computeInherentRating(selLikelihood, selOverallImpact);
+  const selInherentRating = inherentRating(selLikelihood, selOverallImpact);
 
   return (
     <div className={styles.step}>
@@ -285,6 +277,14 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
           )}
         </p>
       </div>
+
+      <SuggestButton
+        assessmentId={assessmentId}
+        step="inherent-risk-ratings"
+        label="Suggest ratings"
+        replaces={ratedCount > 0}
+        onDone={() => { setLocalScores({}); setLocalRationales({}); setReloads((n) => n + 1); }}
+      />
 
       <div className={styles.irLayout}>
 
@@ -364,6 +364,9 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
                     <span className={styles.irDetailCategory}>{selected.category}</span>
                   </div>
                   <div className={styles.irDetailTitle}>{selected.name}</div>
+                  {selected.inherent_rationale && (
+                    <p className={styles.irDetailWhy}>AI reasoning: {selected.inherent_rationale}</p>
+                  )}
                 </div>
 
                 <div className={styles.irDetailHeaderRight}>
@@ -404,7 +407,10 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
                         className={styles.irSliderInput}
                         value={selLikelihood ?? 2}
                         onChange={(e) => handleScoreChange(selected.id, "likelihood", Number(e.target.value))}
+                        aria-label="Likelihood"
+                        aria-valuetext={likelihoodLabel(selLikelihood)}
                         onMouseUp={() => commitScore(selected.id, "likelihood")}
+                        onKeyUp={() => commitScore(selected.id, "likelihood")}
                         onTouchEnd={() => commitScore(selected.id, "likelihood")}
                       />
                       <span className={styles.irDimSliderEdge}>4</span>
@@ -453,7 +459,10 @@ export function StepInherentRisk({ assessmentId, onValidChange }: StepProps) {
                             className={styles.irSliderInput}
                             value={score ?? 2}
                             onChange={(e) => handleScoreChange(selected.id, dim.key, Number(e.target.value))}
+                            aria-label={dim.label}
+                            aria-valuetext={impactLabel(score)}
                             onMouseUp={() => commitScore(selected.id, dim.key)}
+                            onKeyUp={() => commitScore(selected.id, dim.key)}
                             onTouchEnd={() => commitScore(selected.id, dim.key)}
                           />
                           <span className={styles.irDimSliderEdge}>4</span>

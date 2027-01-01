@@ -1,6 +1,7 @@
 import { createRoute } from "@tanstack/react-router";
 import { Route as RootRoute } from "./__root";
 import { TopNav } from "@/features/wizard/TopNav";
+import { CONTROL_RATINGS, INHERENT_MATRIX, LEVELS, LIKELIHOODS, RESIDUAL_MATRIX } from "@/lib/ratings";
 import { RATING_COLORS, CONTROL_COLORS } from "@/lib/ratingTokens";
 import styles from "./methodology.module.scss";
 
@@ -28,11 +29,10 @@ function MatrixCell({ label, color }: { label: string; color: string }) {
 }
 
 const CELL_COLORS: Record<string, string> = {
-  "Very Low": RATING_COLORS.low.bg,
-  "Low":      RATING_COLORS.low.bg,
-  "Moderate": RATING_COLORS.medium.bg,
-  "High":     RATING_COLORS.high.bg,
-  "Critical": RATING_COLORS.critical.bg,
+  "Low":       RATING_COLORS.low.bg,
+  "Medium":    RATING_COLORS.medium.bg,
+  "High":      RATING_COLORS.high.bg,
+  "Very High": RATING_COLORS.critical.bg,
 };
 
 export function MethodologyPage() {
@@ -64,7 +64,7 @@ export function MethodologyPage() {
 
             <div className={styles.scaleRow}>
               <ScoreCircle value={1} label="Low"       color={RATING_COLORS.low.bg} />
-              <ScoreCircle value={2} label="Moderate"  color={RATING_COLORS.medium.bg} />
+              <ScoreCircle value={2} label="Medium"  color={RATING_COLORS.medium.bg} />
               <ScoreCircle value={3} label="High"      color={RATING_COLORS.high.bg} />
               <ScoreCircle value={4} label="Very High" color={RATING_COLORS.critical.bg} />
             </div>
@@ -75,7 +75,7 @@ export function MethodologyPage() {
                   <tr>
                     <th>Category</th>
                     <th>1 — Low</th>
-                    <th>2 — Moderate</th>
+                    <th>2 — Medium</th>
                     <th>3 — High</th>
                     <th>4 — Very High</th>
                   </tr>
@@ -174,7 +174,7 @@ export function MethodologyPage() {
               <div className={styles.likelihoodCard}>
                 <div className={styles.likelihoodScore} style={{ background: RATING_COLORS.critical.bg }}>4</div>
                 <div className={styles.likelihoodBody}>
-                  <strong>Very Likely</strong>
+                  <strong>Almost Certain</strong>
                   <p>Event is almost certain to occur</p>
                   <p className={styles.dimText}>Probability: 50–80%</p>
                   <p className={styles.dimText}>Timeframe: Within a week</p>
@@ -194,19 +194,11 @@ export function MethodologyPage() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>1 — Unlikely</th>
-                    <th>2 — Possible</th>
-                    <th>3 — Likely</th>
-                    <th>4 — Very Likely</th>
+                    {LIKELIHOODS.map((name, i) => <th key={name}>{i + 1} — {name}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    ["4 — Very High", "Low", "Moderate", "High", "Critical"],
-                    ["3 — High", "Low", "Low", "Moderate", "High"],
-                    ["2 — Moderate", "Very Low", "Low", "Moderate", "High"],
-                    ["1 — Low", "Very Low", "Very Low", "Low", "Moderate"],
-                  ].map(([rowLabel, ...cells]) => (
+                  {LEVELS.map((name, i) => [`${i + 1} — ${name}`, ...INHERENT_MATRIX[i]]).reverse().map(([rowLabel, ...cells]) => (
                     <tr key={rowLabel}>
                       <th className={styles.matrixRowHeader}>{rowLabel}</th>
                       {cells.map((c, i) => (
@@ -225,8 +217,8 @@ export function MethodologyPage() {
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>2. Control Effectiveness Rating</h2>
           <p className={styles.sectionDesc}>
-            Evaluate control design and operating effectiveness using a 4-point scale.
-            The high watermark approach applies.
+            Evaluate control design and operating effectiveness on a 3-point scale.
+            The weaker of the two counts, and the weakest control counts for the risk.
           </p>
 
           <div className={styles.card}>
@@ -247,7 +239,7 @@ export function MethodologyPage() {
                   <tr>
                     <th>Criteria</th>
                     <th>1 — Ineffective</th>
-                    <th>2 — Moderately Effective</th>
+                    <th>2 — Mediumly Effective</th>
                     <th>3 — Effective</th>
                   </tr>
                 </thead>
@@ -311,20 +303,11 @@ export function MethodologyPage() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>1 — Satisfactory</th>
-                    <th>2 — Partial</th>
-                    <th>3 — Needs Imp.</th>
-                    <th>4 — Weak</th>
+                    {CONTROL_RATINGS.map((name, i) => <th key={name}>{i + 1} — {name}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    ["Critical", "Moderate", "High", "Critical", "Critical"],
-                    ["High", "Low", "Moderate", "High", "Critical"],
-                    ["Moderate", "Low", "Low", "Moderate", "High"],
-                    ["Low", "Very Low", "Low", "Moderate", "Moderate"],
-                    ["Very Low", "Very Low", "Very Low", "Low", "Moderate"],
-                  ].map(([rowLabel, ...cells]) => (
+                  {LEVELS.map((name, i) => [name, ...CONTROL_RATINGS.map((c) => RESIDUAL_MATRIX[c][i])]).reverse().map(([rowLabel, ...cells]) => (
                     <tr key={rowLabel}>
                       <th className={styles.matrixRowHeader}>{rowLabel}</th>
                       {cells.map((c, i) => (
@@ -361,7 +344,7 @@ export function MethodologyPage() {
       </div>
 
       <footer className={styles.footer}>
-        © 2026 Risk &amp; Control Assessment Platform. All rights reserved.
+        Risk &amp; Control Assessment Platform
       </footer>
     </div>
   );

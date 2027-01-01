@@ -26,25 +26,16 @@ export async function getSession(): Promise<Session | null> {
   }
 }
 
-export async function signIn(email: string, password: string): Promise<Session> {
+/** Set the session cookie. The router then reads the session with getSession(). */
+export async function signIn(email: string, password: string): Promise<void> {
   const res = await fetch(`${AUTH_BASE}/sign-in/email`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.message ?? "Sign-in failed");
-  }
-  const data = await res.json();
-  return {
-    id: data.session.id,
-    userId: data.user.id,
-    email: data.user.email,
-    role: data.user.role,
-    tenantId: data.user.tenantId,
-  };
+  if (res.status === 401) throw new Error("Invalid email or password. Please try again.");
+  if (!res.ok) throw new Error("Sign-in is not available right now. Please try again later.");
 }
 
 export async function signOut(): Promise<void> {

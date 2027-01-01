@@ -102,8 +102,6 @@ describe("TopNav — user dropdown", () => {
     const avatar = await screen.findByText("AN");
     fireEvent.click(avatar);
     expect(screen.getByText("Logout")).toBeInTheDocument();
-    expect(screen.getByText("View Profile")).toBeInTheDocument();
-    expect(screen.getByText("Edit Profile")).toBeInTheDocument();
   });
 
   it("shows email in dropdown header", async () => {

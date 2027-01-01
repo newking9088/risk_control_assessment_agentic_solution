@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { riskLabel } from "@/lib/riskLabel";
+import { inherentRating, overallImpact, residualRating, weakest, type ControlRating } from "@/lib/ratings";
 import clsx from "clsx";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
@@ -35,43 +37,8 @@ const IMPACT_LABELS: Record<number, string> = {
   1: "Low", 2: "Medium", 3: "High", 4: "Very High",
 };
 
-// 4×4 inherent risk matrix [likelihood][impact]
-const IR_MATRIX: number[][] = [
-  [0, 0, 0, 0, 0],
-  [0, 1, 1, 2, 2],
-  [0, 1, 2, 3, 3],
-  [0, 2, 3, 3, 4],
-  [0, 2, 3, 4, 4],
-];
-
-const IMPACT_DIM_KEYS: (keyof RiskRecord)[] = [
-  "financial_impact", "regulatory_impact", "legal_impact",
-  "customer_impact", "reputational_impact",
-];
-
 function sourceToL1(source: "EXT" | "INT"): string {
   return source === "EXT" ? "External Fraud" : "Internal/Insider Fraud/Risk";
-}
-
-function computeOverallImpact(r: RiskRecord): number | null {
-  const vals = IMPACT_DIM_KEYS
-    .map((k) => r[k] as number | null)
-    .filter((v): v is number => v !== null);
-  return vals.length > 0 ? Math.max(...vals) : null;
-}
-
-function computeInherentRating(likelihood: number | null, impact: number | null): number | null {
-  if (likelihood === null || impact === null) return null;
-  return IR_MATRIX[likelihood]?.[impact] ?? null;
-}
-
-function computeResidualRating(inherent: number | null, ctrlEff: string | null): number | null {
-  if (inherent === null) return null;
-  const reduction =
-    ctrlEff === "Effective"            ? 2 :
-    ctrlEff === "Moderately Effective" ? 1 :
-    0;
-  return Math.max(1, inherent - reduction);
 }
 
 // ── Badge helpers ─────────────────────────────────────────────
@@ -95,22 +62,6 @@ function ctrlEffBadgeClass(label: string | null): string {
   if (label === "Effective")            return styles.rrEffEffective;
   if (label === "Moderately Effective") return styles.rrEffPartial;
   return styles.rrEffIneffective;
-}
-
-// ── Control effectiveness aggregation ────────────────────────
-const EFF_SCORE: Record<string, number> = {
-  "Effective": 3, "Moderately Effective": 2, "Ineffective": 1,
-};
-
-function aggregateCtrlEff(controls: Control[]): string | null {
-  const scores = controls
-    .map((c) => EFF_SCORE[c.overall_effectiveness ?? ""] ?? 0)
-    .filter((s) => s > 0);
-  if (scores.length === 0) return null;
-  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  if (avg >= 2.5) return "Effective";
-  if (avg >= 1.5) return "Moderately Effective";
-  return "Ineffective";
 }
 
 // ── Component ─────────────────────────────────────────────────
@@ -158,19 +109,19 @@ export function StepResidualRisk({ assessmentId, onValidChange }: StepProps) {
   }
 
   // Build ctrl effectiveness map per risk
-  const ctrlEffMap: Record<string, string | null> = {};
+  const ctrlEffMap: Record<string, ControlRating | null> = {};
   risks.forEach((r) => {
     const riskControls = controls.filter((c) => c.risk_id === r.id);
-    ctrlEffMap[r.id] = aggregateCtrlEff(riskControls);
+    ctrlEffMap[r.id] = weakest(riskControls.map((c) => c.overall_effectiveness));
   });
 
   // Compute overall residual risk (highest across all risks)
   const residualScores = risks
     .map((r) => {
       const lh      = r.likelihood_score;
-      const impact  = computeOverallImpact(r);
-      const inherit = computeInherentRating(lh, impact);
-      return computeResidualRating(inherit, ctrlEffMap[r.id] ?? null);
+      const impact  = overallImpact(r);
+      const inherit = inherentRating(lh, impact);
+      return residualRating(inherit, ctrlEffMap[r.id] ?? null);
     })
     .filter((s): s is number => s !== null);
   const overallResidual = residualScores.length > 0 ? Math.max(...residualScores) : null;
@@ -214,23 +165,21 @@ export function StepResidualRisk({ assessmentId, onValidChange }: StepProps) {
                 <th className={styles.rrThL1}>L1 Risk</th>
                 <th className={styles.rrThL2}>L2 Risk</th>
                 <th className={styles.rrThL3}>L3 Risk</th>
-                <th className={styles.rrThRating}>Likelihood<br />Rating</th>
-                <th className={styles.rrThRating}>Overall Impact<br />Rating</th>
-                <th className={styles.rrThRating}>Inherent Risk<br />Rating</th>
-                <th className={styles.rrThRating}>Control Effectiveness<br />Rating</th>
-                <th className={styles.rrThRating}>Residual Risk<br />Rating</th>
+                <th className={styles.rrThRating}>Likelihood</th>
+                <th className={styles.rrThRating}>Overall Impact</th>
+                <th className={styles.rrThRating}>Inherent Risk</th>
+                <th className={styles.rrThRating}>Control Effectiveness</th>
+                <th className={styles.rrThRating}>Residual Risk</th>
               </tr>
             </thead>
             <tbody>
               {risks.map((r) => {
                 const likelihood    = r.likelihood_score;
-                const overallImpact = computeOverallImpact(r);
-                const inherent      = computeInherentRating(likelihood, overallImpact);
+                const impact        = overallImpact(r);
+                const inherent      = inherentRating(likelihood, impact);
                 const ctrlEff       = ctrlEffMap[r.id] ?? null;
-                const residual      = computeResidualRating(inherent, ctrlEff);
-                const l3Label       = r.taxonomy_risk_id
-                  ? `${r.taxonomy_risk_id} — ${r.name}`
-                  : r.name;
+                const residual      = residualRating(inherent, ctrlEff);
+                const l3Label       = riskLabel(r);
 
                 return (
                   <tr key={r.id} className={styles.rrFlatRow}>
@@ -243,8 +192,8 @@ export function StepResidualRisk({ assessmentId, onValidChange }: StepProps) {
                       </span>
                     </td>
                     <td className={styles.rrCellRating}>
-                      <span className={clsx(styles.rrPill, impactBadgeClass(overallImpact))}>
-                        {overallImpact !== null ? IMPACT_LABELS[overallImpact] : "—"}
+                      <span className={clsx(styles.rrPill, impactBadgeClass(impact))}>
+                        {impact !== null ? IMPACT_LABELS[impact] : "—"}
                       </span>
                     </td>
                     <td className={styles.rrCellRating}>

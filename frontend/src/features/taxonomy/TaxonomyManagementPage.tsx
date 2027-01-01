@@ -239,6 +239,7 @@ function FlatRiskTable({
                     <option value="">—</option>
                     <option value="EXT">External Fraud</option>
                     <option value="INT">Insider Threat</option>
+                    {r.source && !["EXT", "INT"].includes(r.source) && <option value={r.source}>{r.source}</option>}
                   </select>
                 </td>
               </tr>
@@ -298,7 +299,7 @@ export function TaxonomyManagementPage() {
           <div>
             <h1 className={styles.pageTitle}>Fraud Risk Taxonomy</h1>
             <p className={styles.pageSubtitle}>
-              Standardised classification of fraud risks for consistent assessment
+              Standardized classification of fraud risks for consistent assessment
             </p>
           </div>
           <div className={styles.headerActions}>
@@ -478,9 +479,7 @@ export function TaxonomyManagementPage() {
       </div>
 
       <footer className={styles.footer}>
-        © 2026 Risk &amp; Control Assessment Platform. All rights reserved.
-        &nbsp;|&nbsp;<a href="#">Privacy policy</a>
-        &nbsp;|&nbsp;<a href="#">Terms and conditions</a>
+        Risk &amp; Control Assessment Platform
       </footer>
 
       <ChatWidget />

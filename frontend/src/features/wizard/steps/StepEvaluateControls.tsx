@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { weakest } from "@/lib/ratings";
+import { SuggestButton } from "../SuggestButton";
 import clsx from "clsx";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
@@ -12,7 +14,7 @@ interface Risk {
   category: string;
   source: string;
   applicable: boolean | null;
-  inherent_likelihood: string | null;
+  /** The rating that step 4 worked out, not one of the five impacts. */
   inherent_impact: string | null;
 }
 
@@ -53,24 +55,8 @@ const OVERALL_OPTIONS = [
   "Ineffective",
 ];
 
-const RATING_MATRIX: Record<string, Record<string, string>> = {
-  low:      { low: "low",    medium: "low",    high: "medium",   critical: "medium"   },
-  medium:   { low: "low",    medium: "medium",  high: "high",     critical: "high"     },
-  high:     { low: "medium", medium: "high",    high: "high",     critical: "critical" },
-  critical: { low: "medium", medium: "high",    high: "critical", critical: "critical" },
-};
-
-function computeInherentRating(likelihood: string | null, impact: string | null) {
-  if (!likelihood || !impact) return null;
-  return RATING_MATRIX[likelihood]?.[impact] ?? null;
-}
-
 function overallFromInts(design: number | null, operating: number | null): string | null {
-  if (!design || !operating) return null;
-  const avg = (design + operating) / 2;
-  if (avg >= 2.5) return "Effective";
-  if (avg >= 1.5) return "Moderately Effective";
-  return "Ineffective";
+  return design && operating ? weakest([EFF_INT_LABELS[design], EFF_INT_LABELS[operating]]) : null;
 }
 
 function effColor(val: string | null) {
@@ -82,11 +68,10 @@ function effColor(val: string | null) {
 }
 
 function inherentBadgeClass(rating: string | null) {
-  if (!rating) return styles.ecBadgeNull;
-  if (rating === "low")      return styles.ecBadgeLow;
-  if (rating === "medium")   return styles.ecBadgeMedium;
-  if (rating === "high")     return styles.ecBadgeHigh;
-  if (rating === "critical") return styles.ecBadgeCritical;
+  if (rating === "Low")       return styles.ecBadgeLow;
+  if (rating === "Medium")    return styles.ecBadgeMedium;
+  if (rating === "High")      return styles.ecBadgeHigh;
+  if (rating === "Very High") return styles.ecBadgeCritical;
   return styles.ecBadgeNull;
 }
 
@@ -158,7 +143,7 @@ export function StepEvaluateControls({ assessmentId, onValidChange }: StepProps)
     return (
       <div className={styles.step}>
         <div className={styles.stepHeader}>
-          <h2 className={styles.stepTitle}>Evaluate Controls</h2>
+          <h2 className={styles.stepTitle}>Step 5: Evaluate Controls</h2>
         </div>
         <div className={styles.card}>
           <p className={styles.emptyState}>No applicable risks found. Go back to Step 3 to mark risks as applicable.</p>
@@ -170,7 +155,7 @@ export function StepEvaluateControls({ assessmentId, onValidChange }: StepProps)
   return (
     <div className={styles.step}>
       <div className={styles.stepHeader}>
-        <h2 className={styles.stepTitle}>Evaluate Controls</h2>
+        <h2 className={styles.stepTitle}>Step 5: Evaluate Controls</h2>
         <p className={styles.stepDesc}>
           Map and rate controls for each applicable risk.
           <span className={styles.progressHint}>{risksWithControls} / {risks.length} risks have controls</span>
@@ -179,6 +164,14 @@ export function StepEvaluateControls({ assessmentId, onValidChange }: StepProps)
           )}
         </p>
       </div>
+
+      <SuggestButton
+        assessmentId={assessmentId}
+        step="controls-effectiveness"
+        label="Suggest control ratings"
+        replaces={controls.some((c) => c.overall_effectiveness)}
+        disabled={controls.length === 0}
+      />
 
       {/* Expand all */}
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
@@ -191,7 +184,7 @@ export function StepEvaluateControls({ assessmentId, onValidChange }: StepProps)
       {risks.map((risk) => {
         const riskControls = controls.filter((c) => c.risk_id === risk.id);
         const isOpen       = expanded.has(risk.id);
-        const irRating     = computeInherentRating(risk.inherent_likelihood, risk.inherent_impact);
+        const irRating     = risk.inherent_impact;
         const ctrlCount    = riskControls.length;
 
         return (
@@ -212,7 +205,7 @@ export function StepEvaluateControls({ assessmentId, onValidChange }: StepProps)
               <span className={styles.ecRiskCategory}>{risk.category}</span>
               {irRating && (
                 <span className={clsx(styles.ecInherentBadge, inherentBadgeClass(irRating))}>
-                  Inherent: {irRating.charAt(0).toUpperCase() + irRating.slice(1)}
+                  Inherent: {irRating}
                 </span>
               )}
               <span className={clsx(styles.ecCtrlCount, ctrlCount === 0 && styles.ecCtrlCountZero)}>
@@ -395,7 +388,7 @@ function AddControlRow({
   const [showCatalog, setShowCatalog] = useState(false);
   const { data: catalog = [] } = useQuery<CatalogControl[]>({
     queryKey: ["catalog-controls"],
-    queryFn: () => api.get("/api/v1/controls").then((r) => r.json()),
+    queryFn: () => api.get("/api/v1/controls?page_size=500").then((r) => r.json()).then((page) => page.items),
     enabled: showCatalog,
   });
 

@@ -62,7 +62,7 @@ describe("MethodologyPage — impact scale circles", () => {
   it("renders all 4 impact scale labels", () => {
     wrap(<MethodologyPage />);
     expect(screen.getAllByText("Low").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Moderate").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Medium").length).toBeGreaterThan(0);
     expect(screen.getAllByText("High").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Very High").length).toBeGreaterThan(0);
   });
@@ -74,16 +74,16 @@ describe("MethodologyPage — likelihood cards", () => {
     expect(screen.getByText("Unlikely")).toBeInTheDocument();
     expect(screen.getByText("Possible")).toBeInTheDocument();
     expect(screen.getByText("Likely")).toBeInTheDocument();
-    expect(screen.getByText("Very Likely")).toBeInTheDocument();
+    expect(screen.getByText("Almost Certain")).toBeInTheDocument();
   });
 });
 
 describe("MethodologyPage — control effectiveness scale", () => {
   it("renders control effectiveness labels", () => {
     wrap(<MethodologyPage />);
-    expect(screen.getByText("Effective")).toBeInTheDocument();
-    expect(screen.getByText("Moderately Effective")).toBeInTheDocument();
-    expect(screen.getByText("Ineffective")).toBeInTheDocument();
+    expect(screen.getAllByText("Effective")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Moderately Effective")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Ineffective")[0]).toBeInTheDocument();
   });
 });
 

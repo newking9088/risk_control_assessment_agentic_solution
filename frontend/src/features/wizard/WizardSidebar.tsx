@@ -10,11 +10,12 @@ interface Step {
 interface Props {
   steps: Step[];
   activeStep: number;
+  reachedStep: number;
   progressPct: number;
   onSelectStep: (step: number) => void;
 }
 
-export function WizardSidebar({ steps, activeStep, progressPct, onSelectStep }: Props) {
+export function WizardSidebar({ steps, activeStep, reachedStep, progressPct, onSelectStep }: Props) {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.progressSection}>
@@ -29,9 +30,9 @@ export function WizardSidebar({ steps, activeStep, progressPct, onSelectStep }: 
 
       <nav className={styles.stepList}>
         {steps.map((step) => {
-          const done = step.id < activeStep;
+          const done = step.id !== activeStep && (step.id < reachedStep || reachedStep === steps.length);
           const active = step.id === activeStep;
-          const locked = step.id > activeStep;
+          const locked = step.id > reachedStep;
 
           return (
             <button

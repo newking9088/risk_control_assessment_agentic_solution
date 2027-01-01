@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { api } from "@/lib/api";
+import { ask } from "@/lib/chat";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
 
@@ -200,7 +201,7 @@ const ALL_QUESTIONS = CATEGORIES.flatMap((c) => c.questions);
 const TOTAL = ALL_QUESTIONS.length; // 96
 
 type AnswerVal = "yes" | "no";
-type FilterTab = "all" | "confident" | "yes" | "no";
+type FilterTab = "all" | "to check" | "yes" | "no";
 
 interface QaData {
   answers?: Record<string, AnswerVal>;
@@ -212,6 +213,13 @@ interface AssessmentData {
 interface QpProfile {
   answers: Record<string, AnswerVal>;
   rationale: Record<string, string>;
+  mandatory_responses?: QaResponse[];
+  situational_responses?: QaResponse[];
+}
+interface QaResponse {
+  question_id: string;
+  assumed: boolean;
+  user_corrected: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -255,28 +263,10 @@ function ChatPanel({
     setMessages((m) => [...m, { role: "ai", text: "" }]);
 
     try {
-      const res = await fetch("/api/v1/chat", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, message: contextMsg, assessment_id: assessmentId }),
+      await ask({ session_id: sessionId, message: contextMsg, assessment_id: assessmentId }, (token) => {
+        aiText += token;
+        setMessages((m) => [...m.slice(0, -1), { role: "ai", text: aiText }]);
       });
-      const reader = res.body?.getReader();
-      const decoder = new TextDecoder();
-      while (reader) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const lines = decoder.decode(value).split("\n");
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          const payload = JSON.parse(line.slice(5).trim());
-          if (payload.type === "chat:token") {
-            aiText += payload.token;
-            setMessages((m) => [...m.slice(0, -1), { role: "ai", text: aiText }]);
-          }
-          if (payload.type === "chat:done" || payload.type === "chat:error") break;
-        }
-      }
     } catch {
       setMessages((m) => [...m.slice(0, -1), { role: "ai", text: "Sorry, I couldn't reach the AI. Please try again." }]);
     } finally {
@@ -347,14 +337,22 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
   const [aiPreFilled,  setAiPreFilled]  = useState(false);
   const [rerunning,    setRerunning]    = useState(false);
 
-  // Hydrate from saved questionnaire
+  const saveQa = useMutation({
+    mutationFn: (qa: QaData) =>
+      api.patch(`/api/v1/assessments/${assessmentId}`, {
+        questionnaire: { ...(data?.questionnaire ?? {}), qa },
+      }).then((r) => r.json()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
+  });
+
+  // Hydrate from saved questionnaire, but not over an answer that is still being saved
   useEffect(() => {
     const qa = data?.questionnaire?.qa;
-    if (qa) {
+    if (qa && !saveQa.isPending) {
       if (qa.answers)   setAnswers(qa.answers);
       if (qa.rationale) setRationale(qa.rationale);
     }
-  }, [data]);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Poll for AI-generated qa-answers every 5 s while they're not ready (404)
   const { data: qpProfile, isError: qpNotReady } = useQuery<QpProfile>({
@@ -379,6 +377,9 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
     }
   }, [qpProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const responses = [...(qpProfile?.mandatory_responses ?? []), ...(qpProfile?.situational_responses ?? [])];
+  const assumed = new Set(responses.filter((r) => r.assumed && !r.user_corrected).map((r) => r.question_id));
+
   const answeredCount = Object.keys(answers).length;
   const yesCount      = Object.values(answers).filter((a) => a === "yes").length;
   const noCount       = Object.values(answers).filter((a) => a === "no").length;
@@ -387,21 +388,19 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
     onValidChange(answeredCount > 0);
   }, [answeredCount, onValidChange]);
 
-  const saveQa = useMutation({
-    mutationFn: (qa: QaData) =>
-      api.patch(`/api/v1/assessments/${assessmentId}`, {
-        questionnaire: { ...(data?.questionnaire ?? {}), qa },
-      }).then((r) => r.json()),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
-  });
-
   const setAnswer = useCallback((qId: string, val: AnswerVal) => {
+    // Step 3 reads this copy. A question that the model was not asked is not in it.
+    if (val === "yes" || val === "no") {
+      api.put(`/api/v1/assessments/${assessmentId}/qa-answers`, { question_id: qId, answer: val })
+        .then(() => qc.invalidateQueries({ queryKey: ["qa-answers", assessmentId] }))
+        .catch(() => {});
+    }
     setAnswers((prev) => {
       const next = { ...prev, [qId]: val };
       saveQa.mutate({ answers: next, rationale });
       return next;
     });
-  }, [rationale, saveQa]);
+  }, [assessmentId, qc, rationale, saveQa]);
 
   function toggleCat(key: string) {
     setOpenCats((s) => {
@@ -440,7 +439,7 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
   // Filter logic
   function shouldShowQuestion(qId: string): boolean {
     if (filter === "all")       return true;
-    if (filter === "confident") return !!answers[qId];
+    if (filter === "to check")  return assumed.has(qId);
     if (filter === "yes")       return answers[qId] === "yes";
     if (filter === "no")        return answers[qId] === "no";
     return true;
@@ -497,8 +496,8 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
 
         {/* Filter tabs */}
         <div className={styles.qaTabBar}>
-          {(["all", "confident", "yes", "no"] as FilterTab[]).map((f) => {
-            const count = f === "all" ? TOTAL : f === "confident" ? answeredCount : f === "yes" ? yesCount : noCount;
+          {(["all", "to check", "yes", "no"] as FilterTab[]).map((f) => {
+            const count = f === "all" ? TOTAL : f === "to check" ? assumed.size : f === "yes" ? yesCount : noCount;
             return (
               <button
                 key={f}
@@ -543,6 +542,7 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
                         key={q.id}
                         q={q}
                         answer={answers[q.id]}
+                        assumed={assumed.has(q.id)}
                         rationaleText={rationale[q.id] ?? ""}
                         onAnswer={setAnswer}
                         onSparkle={() => setChatQ(q)}
@@ -573,10 +573,12 @@ export function StepQuestionnaire({ assessmentId, onValidChange }: StepProps) {
 // Question card
 // ─────────────────────────────────────────────────────────────
 function QuestionCard({
-  q, answer, rationaleText, onAnswer, onSparkle,
+  q, answer, assumed, rationaleText, onAnswer, onSparkle,
 }: {
   q: Question;
   answer: AnswerVal | undefined;
+  /** The document does not say, so the answer needs a person. */
+  assumed: boolean;
   rationaleText: string;
   onAnswer: (id: string, val: AnswerVal) => void;
   onSparkle: () => void;
@@ -606,9 +608,7 @@ function QuestionCard({
             </button>
             <span className={clsx(styles.qaToggleLabel, answer === "yes" && styles.qaToggleLabelActive)}>Yes</span>
           </div>
-          {answer && (
-            <span className={styles.qaConfidentBadge}>✓ Confident</span>
-          )}
+          {assumed && <span className={styles.qaAssumedBadge}>Assumed: please check</span>}
         </div>
       </div>
 

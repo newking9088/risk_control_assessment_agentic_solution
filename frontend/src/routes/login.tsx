@@ -24,8 +24,8 @@ export function LoginPage() {
     try {
       await signIn(email, password);
       navigate({ to: "/assessments" });
-    } catch {
-      setError("Invalid email or password. Please try again.");
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }

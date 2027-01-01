@@ -71,7 +71,7 @@ describe("StepSummary", () => {
   it("rates each risk before and after its controls", async () => {
     setup();
     await waitFor(async () =>
-      expect(await ratings("Payment Fraud")).toEqual(["Very High", "Moderately Effective", "High"])
+      expect(await ratings("Payment Fraud")).toEqual(["Very High", "Moderately Effective", "Very High"])
     );
     expect(await ratings("Late Filing")).toEqual(["Medium", "Effective", "Low"]);
   });

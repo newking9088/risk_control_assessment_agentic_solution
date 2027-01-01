@@ -51,6 +51,7 @@ interface Props {
 
 export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Props) {
   const [activeStep, setActiveStep] = useState(currentStep);
+  const [reachedStep, setReachedStep] = useState(currentStep);
   const [stepValid, setStepValid] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conflictBanner, setConflictBanner] = useState<SSEEvent | null>(null);
@@ -80,13 +81,15 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
 
   const StepComponent = STEP_COMPONENTS[activeStep];
 
-  const completedSteps = Math.max(0, activeStep - 1);
-  const progressPct = Math.round((completedSteps / STEPS.length) * 100);
+  const progressPct = Math.round(((reachedStep - 1) / (STEPS.length - 1)) * 100);
 
   function handleContinue() {
     if (activeStep < STEPS.length) {
       const next = activeStep + 1;
-      advance.mutate(next);
+      if (next > reachedStep) {
+        advance.mutate(next);
+        setReachedStep(next);
+      }
       setActiveStep(next);
       setStepValid(false);
     }
@@ -143,9 +146,10 @@ export function WizardLayout({ assessmentId, currentStep, assessmentTitle }: Pro
         <WizardSidebar
           steps={STEPS}
           activeStep={activeStep}
+          reachedStep={reachedStep}
           progressPct={progressPct}
           onSelectStep={(s) => {
-            if (s <= activeStep) {
+            if (s <= reachedStep) {
               setActiveStep(s);
               setStepValid(true);
             }

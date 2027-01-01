@@ -112,11 +112,18 @@ describe("StepIdentifyRisks — rendering", () => {
     expect(await screen.findByText("Risk that fraudulent payments may occur.")).toBeInTheDocument();
   });
 
-  it("renders an AI badge in each risk row", async () => {
-    setup();
+  it("marks only the risks that the model decided", async () => {
+    setup([
+      { ...mockRisks[0], decision_basis: "qa_evidence", confidence_label: "high" } as never,
+      mockRisks[1],
+    ]);
     await screen.findByText("Payment Fraud");
-    const aiBadges = screen.getAllByText("AI");
-    expect(aiBadges).toHaveLength(mockRisks.length);
+    expect(screen.getAllByText("AI")).toHaveLength(1);
+  });
+
+  it("says when the answers contradict the model", async () => {
+    setup([{ ...mockRisks[0], requires_review: true }]);
+    expect(await screen.findByText(/needs review/i)).toBeInTheDocument();
   });
 
   it("renders a toggle switch for each risk", async () => {
@@ -128,13 +135,26 @@ describe("StepIdentifyRisks — rendering", () => {
 
   it("shows empty state when no risks have been loaded", async () => {
     setup([]);
-    expect(await screen.findByText(/no risks loaded yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no risks in this taxonomy/i)).toBeInTheDocument();
+  });
+
+  it("loads the taxonomy once when the list is empty", async () => {
+    setup([]);
+    await screen.findByText(/no risks in this taxonomy/i);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/api/v1/assessments/a1/risks/import-from-taxonomy", {});
+  });
+
+  it("does not load the taxonomy again when risks exist", async () => {
+    setup();
+    await screen.findByText("Payment Fraud");
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("shows the decided count bar with correct counts", async () => {
     setup();
     await screen.findByText("Payment Fraud");
-    expect(screen.getByText(/0 of 2 risks marked applicable/i)).toBeInTheDocument();
+    expect(screen.getByText(/0 of 2 risks decided/i)).toBeInTheDocument();
   });
 });
 
@@ -194,7 +214,7 @@ describe("StepIdentifyRisks — onValidChange", () => {
   it("calls onValidChange(false) when no risks are loaded", async () => {
     const onValidChange = vi.fn();
     setup([], onValidChange);
-    await screen.findByText(/no risks loaded yet/i);
+    await screen.findByText(/no risks in this taxonomy/i);
     await waitFor(() => expect(onValidChange).toHaveBeenCalledWith(false));
   });
 

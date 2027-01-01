@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2, Search, Eye, EyeOff } from "lucide-react";
+import { Pencil, Trash2, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import styles from "../../routes/admin.module.scss";
 
@@ -50,7 +50,7 @@ function fmtDate(s: string): string {
   });
 }
 
-const EMPTY_FORM = { name: "", email: "", role: "viewer", status: "active", password: "" };
+const EMPTY_FORM = { name: "", email: "", role: "viewer", status: "active" };
 
 export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Props) {
   const qc = useQueryClient();
@@ -62,7 +62,6 @@ export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Pr
   const [editUser, setEditUser] = useState<User | null>(null);
   const [deleteUser, setDeleteUser] = useState<User | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
-  const [showPw, setShowPw] = useState(false);
 
   const params = new URLSearchParams();
   if (search) params.set("search", search);
@@ -109,7 +108,7 @@ export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Pr
 
   function openEdit(u: User) {
     setEditUser(u);
-    setForm({ name: u.name, email: u.email, role: u.role, status: u.status, password: "" });
+    setForm({ name: u.name, email: u.email, role: u.role, status: u.status });
   }
 
   function openCreate() {
@@ -267,25 +266,6 @@ export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Pr
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
-              <div className={styles.formField}>
-                <label>Password *</label>
-                <div className={styles.pwWrap}>
-                  <input
-                    className={styles.pwInput}
-                    type={showPw ? "text" : "password"}
-                    value={form.password}
-                    onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                    placeholder="Temporary password"
-                  />
-                  <button
-                    type="button"
-                    className={styles.pwToggle}
-                    onClick={() => setShowPw((v) => !v)}
-                  >
-                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-              </div>
             </div>
             <div className={styles.modalFooter}>
               <button className={styles.cancelBtn} onClick={() => setCreateOpen(false)}>
@@ -294,7 +274,7 @@ export function TabUsers({ currentUserEmail, triggerCreate: _triggerCreate }: Pr
               <button
                 className={styles.saveBtn}
                 onClick={() => createMut.mutate(form)}
-                disabled={createMut.isPending || !form.name || !form.email || !form.password}
+                disabled={createMut.isPending || !form.name || !form.email}
               >
                 {createMut.isPending ? "Saving…" : "Save"}
               </button>

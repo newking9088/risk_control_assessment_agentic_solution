@@ -79,7 +79,7 @@ function setup(onValidChange = vi.fn()) {
 describe("StepEvaluateControls — structure", () => {
   it("renders Evaluate Controls heading", async () => {
     setup();
-    expect(await screen.findByText("Evaluate Controls")).toBeInTheDocument();
+    expect(await screen.findByText("Step 5: Evaluate Controls")).toBeInTheDocument();
   });
 
   it("leaves out risks that do not apply", async () => {

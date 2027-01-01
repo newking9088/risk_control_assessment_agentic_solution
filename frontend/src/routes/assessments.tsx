@@ -64,7 +64,8 @@ function calcProgress(a: Assessment): number {
 
 function fmtDate(d?: string | null): string {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-GB", {
+  // A date without a time is read as UTC, which is the day before in the Americas.
+  return new Date(d.length === 10 ? `${d}T00:00` : d).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -170,7 +171,7 @@ export function AssessmentsPage() {
     in_progress: active.filter((a) => a.status === "in_progress").length,
     complete: active.filter((a) => a.status === "complete").length,
     archived: all.filter((a) => a.status === "archived").length,
-    shared: all.length, // backend already filters for shared_with_me when filter === "shared"
+    shared: active.length, // the list holds these only while this tab is open
   };
 
   // Filtered rows
@@ -242,7 +243,7 @@ export function AssessmentsPage() {
             <div className={styles.statIconAlert} style={{ color: "var(--fra-stat-alert)" }}><AlertTriangle size={18} /></div>
             <div>
               <div className={styles.statValue}>{highCriticalCount}</div>
-              <div className={styles.statLabel}>High/Critical</div>
+              <div className={styles.statLabel}>High / Very High</div>
             </div>
           </div>
         </div>
@@ -272,7 +273,7 @@ export function AssessmentsPage() {
                   }}
                 >
                   {label}
-                  <span className={styles.filterCount}>({tabCounts[tab]})</span>
+                  <span className={styles.filterCount}>{tab !== "shared" || filter === "shared" ? `(${tabCounts[tab]})` : ""}</span>
                 </button>
               ))}
             </div>
@@ -347,7 +348,8 @@ export function AssessmentsPage() {
                               label={statusLabel[a.status] ?? a.status}
                             />
                           </td>
-                          <td className={styles.progressCell}>
+                          <td>
+                            <div className={styles.progressCell}>
                             <div className={styles.progressTrack}>
                               <div
                                 className={styles.progressFill}
@@ -355,6 +357,7 @@ export function AssessmentsPage() {
                               />
                             </div>
                             <span className={styles.progressPct}>{pct}%</span>
+                            </div>
                           </td>
                           <td>
                             <RatingBadge
@@ -438,11 +441,7 @@ export function AssessmentsPage() {
       </div>
 
       <footer className={styles.footer}>
-        © 2026 Risk &amp; Control Assessment Platform. All rights reserved.
-        &nbsp;|&nbsp;
-        <a href="#">Privacy policy</a>
-        &nbsp;|&nbsp;
-        <a href="#">Terms and conditions</a>
+        Risk &amp; Control Assessment Platform
       </footer>
 
       <ChatWidget />

@@ -45,7 +45,7 @@ export function useControlsLibrary() {
 
   const { data, isLoading } = useQuery<{ items: CatalogControl[]; total: number }>({
     queryKey: ["controls-catalog"],
-    queryFn: () => api.get("/api/v1/controls").then((r) => r.json()),
+    queryFn: () => api.get("/api/v1/controls?page_size=500").then((r) => r.json()),
   });
 
   const all: CatalogControl[] = data?.items ?? [];

@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
-import { LayoutDashboard, Settings, ShieldCheck, GitBranch, BookOpen, Building2, Plus, User, Pencil, LogOut } from "lucide-react";
+import { LayoutDashboard, Settings, ShieldCheck, GitBranch, BookOpen, Building2, Plus, LogOut } from "lucide-react";
+import { api } from "@/lib/api";
 import { getSession, signOut } from "@/lib/auth";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import styles from "./TopNav.module.scss";
@@ -26,6 +27,13 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
     queryKey: ["session"],
     queryFn: getSession,
     staleTime: 60_000,
+  });
+
+  const { data: settings } = useQuery<{ demo_mode?: boolean }>({
+    queryKey: ["settings", "demo"],
+    queryFn: () => api.get("/api/v1/settings").then((r) => r.json()),
+    enabled: Boolean(session),
+    staleTime: Infinity,
   });
 
   const initials = session?.email
@@ -96,6 +104,12 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
         )}
       </nav>
 
+      {settings?.demo_mode && (
+        <span className={styles.demo} title="Fixed rules answer in place of a language model. See demo/model.py.">
+          Demo: no language model
+        </span>
+      )}
+
       {assessmentTitle && (
         <div className={styles.assessmentLabel} title={assessmentTitle}>
           {assessmentTitle}
@@ -130,12 +144,6 @@ export function TopNav({ assessmentTitle, onCreateNew, createPending, onSettings
             {session?.email && (
               <div className={styles.dropdownEmail}>{session.email}</div>
             )}
-            <button className={styles.dropdownItem} onClick={() => setDropdownOpen(false)}>
-              <User size={14} strokeWidth={1.75} /> View Profile
-            </button>
-            <button className={styles.dropdownItem} onClick={() => setDropdownOpen(false)}>
-              <Pencil size={14} strokeWidth={1.75} /> Edit Profile
-            </button>
             <div className={styles.dropdownDivider} />
             <button
               className={`${styles.dropdownItem} ${styles.dropdownItemDanger}`}

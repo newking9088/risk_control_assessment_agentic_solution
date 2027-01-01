@@ -23,7 +23,7 @@ interface Doc {
 
 interface Taxonomy {
   id: string; name: string; version: string;
-  source_type: string; active: boolean;
+  risk_count: number; active: boolean;
 }
 
 const SUPPORT_TYPES = [
@@ -50,13 +50,6 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-// Extract a short org/company name from a taxonomy name
-function extractOrgName(name: string): string {
-  // e.g. "Default Fraud Risk Framework" → "DEFAULT"
-  const first = name.split(/\s+/)[0];
-  return first ?? name;
-}
-
 export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
   const qc = useQueryClient();
   const auRef   = useRef<HTMLInputElement>(null);
@@ -72,60 +65,33 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
     queryFn: () => api.get(`/api/v1/assessments/${assessmentId}/documents`).then((r) => r.json()),
   });
 
-  // Fetch available sources from taxonomy list + controls catalog
   const { data: taxonomies = [] } = useQuery<Taxonomy[]>({
     queryKey: ["taxonomies"],
     queryFn: () => api.get("/api/v1/taxonomy").then((r) => r.json()),
   });
 
-  const { data: controlSources = [] } = useQuery<string[]>({
-    queryKey: ["controlSources"],
-    queryFn: () => api.get("/api/v1/controls/sources").then((r) => r.json()),
-  });
-
   const [form, setForm] = useState({ title: "", unit_id: "", business_unit: "" });
-  const [selectedSources, setSelectedSources] = useState<string[]>(["DEFAULT"]);
+  // Fields typed in since they were last saved. Loading the assessment again must not undo them.
+  const unsaved = useRef<Set<keyof typeof form>>(new Set());
   const [taxonomyScope, setTaxonomyScope] = useState<string>("both");
   const [uploading, setUploading] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [sourcesInitialised, setSourcesInitialised] = useState(false);
 
-  // Build unified source list: one entry per unique org name
-  // Taxonomy entries take priority; control-only sources are appended
-  const taxonomySources = taxonomies.map((t) => ({
-    key:   extractOrgName(t.name),
-    label: t.name,
-    type:  "taxonomy" as const,
-  }));
-  const usedTaxKeys = new Set(taxonomySources.map((s) => s.key));
-  const controlOnlySources = controlSources
-    .filter((s) => !usedTaxKeys.has(s))
-    .map((s) => ({ key: s, label: s, type: "controls" as const }));
-
-  // Always show DEFAULT even if not yet in DB
-  const allSources = [...taxonomySources, ...controlOnlySources];
-  const hasDefault = allSources.some((s) => s.key === "DEFAULT");
-  const displaySources = hasDefault
-    ? allSources
-    : [{ key: "DEFAULT", label: "Default Fraud Risk Framework", type: "taxonomy" as const }, ...allSources];
+  // The newest taxonomy is used unless another one is chosen here.
+  const usable = taxonomies.filter((t) => t.active && t.risk_count > 0);
+  const chosen = usable.find((t) => data?.risk_sources?.includes(t.id)) ?? usable[0];
 
   useEffect(() => {
     if (data) {
-      setForm({
-        title:         data.title         ?? "",
-        unit_id:       data.unit_id       ?? "",
-        business_unit: data.business_unit ?? "",
-      });
+      const keep = unsaved.current;
+      setForm((f) => ({
+        title:         keep.has("title")         ? f.title         : data.title         ?? "",
+        unit_id:       keep.has("unit_id")       ? f.unit_id       : data.unit_id       ?? "",
+        business_unit: keep.has("business_unit") ? f.business_unit : data.business_unit ?? "",
+      }));
       setTaxonomyScope(data.taxonomy_scope ?? "both");
-
-      if (!sourcesInitialised) {
-        setSourcesInitialised(true);
-        const saved = data.risk_sources ?? [];
-        // Auto-select DEFAULT if nothing has been saved yet
-        setSelectedSources(saved.length > 0 ? saved : ["DEFAULT"]);
-      }
     }
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data]);  
 
   useEffect(() => {
     onValidChange(form.title.trim().length > 0 && form.business_unit.trim().length > 0);
@@ -136,6 +102,22 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
       api.patch(`/api/v1/assessments/${assessmentId}`, body).then((r) => r.json()),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["assessment", assessmentId] }),
   });
+
+  function type(field: keyof typeof form, value: string) {
+    unsaved.current.add(field);
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  function saveField(field: keyof typeof form) {
+    const value = form[field];
+    save.mutateAsync({ [field]: value }).then(
+      () => setForm((f) => {
+        if (f[field] === value) unsaved.current.delete(field);
+        return f;
+      }),
+      () => {}, // still unsaved, so the text stays
+    );
+  }
 
   const deleteDoc = useMutation({
     mutationFn: (docId: string) =>
@@ -193,14 +175,6 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
     e.target.value = "";
   }
 
-  function toggleSource(key: string) {
-    setSelectedSources((prev) => {
-      const next = prev.includes(key) ? prev.filter((s) => s !== key) : [...prev, key];
-      save.mutate({ risk_sources: next });
-      return next;
-    });
-  }
-
   function handleScopeClick(value: string) {
     setTaxonomyScope(value);
     save.mutate({ taxonomy_scope: value });
@@ -237,8 +211,8 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
               <input
                 className={styles.input}
                 value={form.unit_id}
-                onChange={(e) => setForm((f) => ({ ...f, unit_id: e.target.value }))}
-                onBlur={() => save.mutate({ unit_id: form.unit_id })}
+                onChange={(e) => type("unit_id", e.target.value)}
+                onBlur={() => saveField("unit_id")}
                 placeholder="e.g. UNIT-001"
               />
             </div>
@@ -250,8 +224,8 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
               <input
                 className={styles.input}
                 value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                onBlur={() => save.mutate({ title: form.title })}
+                onChange={(e) => type("title", e.target.value)}
+                onBlur={() => saveField("title")}
                 placeholder="e.g. Online Checkout Fraud Review"
               />
             </div>
@@ -263,8 +237,8 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
               <input
                 className={styles.input}
                 value={form.business_unit}
-                onChange={(e) => setForm((f) => ({ ...f, business_unit: e.target.value }))}
-                onBlur={() => save.mutate({ business_unit: form.business_unit })}
+                onChange={(e) => type("business_unit", e.target.value)}
+                onBlur={() => saveField("business_unit")}
                 placeholder="e.g. Commerce"
               />
             </div>
@@ -397,44 +371,39 @@ export function StepPreparation({ assessmentId, onValidChange }: StepProps) {
       <div className={clsx(styles.card, styles.prepFocusCard)}>
         <div className={styles.prepFocusHeading}>RISK ASSESSMENT FOCUS</div>
 
-        {/* Step A: Risk & Controls Sources */}
+        {/* Step A: Risk taxonomy */}
         <div className={styles.prepFocusSection}>
           <div className={styles.prepFocusSectionLabel}>
             <BookOpen size={14} className={styles.prepFocusSectionIcon} />
-            Risk &amp; Controls Sources
+            Risk taxonomy
           </div>
           <p className={styles.prepFocusSectionDesc}>
-            Select the risk and controls frameworks that apply to this assessment.
-            Sources are drawn from the Controls Library and Taxonomy configured in the dashboard.
+            Step 3 takes its risks from this list. Add another one on the Taxonomy page.
           </p>
 
           <div className={styles.prepSourceGrid}>
-            {displaySources.map(({ key, label, type }) => {
-              const selected = selectedSources.includes(key);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className={clsx(styles.prepSourceCard, selected && styles.prepSourceCardActive)}
-                  onClick={() => toggleSource(key)}
-                >
-                  <div className={styles.prepSourceCardTop}>
-                    <span className={clsx(
-                      styles.prepSourceTypeBadge,
-                      type === "taxonomy" ? styles.prepBadgeTaxonomy : styles.prepBadgeControls
-                    )}>
-                      {type === "taxonomy" ? "Taxonomy" : "Controls"}
+            {usable.length === 0 && <p>No taxonomy has been uploaded yet.</p>}
+            {usable.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={t.id === chosen?.id}
+                className={clsx(styles.prepSourceCard, t.id === chosen?.id && styles.prepSourceCardActive)}
+                onClick={() => save.mutate({ risk_sources: [t.id] })}
+              >
+                <div className={styles.prepSourceCardTop}>
+                  <span className={clsx(styles.prepSourceTypeBadge, styles.prepBadgeTaxonomy)}>
+                    {t.risk_count} risks
+                  </span>
+                  {t.id === chosen?.id && (
+                    <span className={styles.prepSourceCheck}>
+                      <Check size={11} strokeWidth={3} />
                     </span>
-                    {selected && (
-                      <span className={styles.prepSourceCheck}>
-                        <Check size={11} strokeWidth={3} />
-                      </span>
-                    )}
-                  </div>
-                  <div className={styles.prepSourceName}>{label}</div>
-                </button>
-              );
-            })}
+                  )}
+                </div>
+                <div className={styles.prepSourceName}>{t.name}</div>
+              </button>
+            ))}
           </div>
         </div>
 

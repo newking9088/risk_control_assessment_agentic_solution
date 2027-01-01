@@ -47,3 +47,12 @@ button { cursor: pointer; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* On paper, show the report without the page controls around it. */
+@media print {
+  @page { margin: 12mm; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  header, aside, footer, button { display: none !important; }
+  main, div { overflow: visible !important; }
+  tr, svg { break-inside: avoid; }
+}

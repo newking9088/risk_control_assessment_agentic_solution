@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageSquare, Sparkles, X, Minus, Send } from "lucide-react";
+import { ask } from "@/lib/chat";
 import styles from "./ChatWidget.module.scss";
 
 type PanelState = "closed" | "open" | "minimized";
@@ -76,50 +77,13 @@ export function ChatWidget({ assessmentId }: { assessmentId?: string }) {
     setStreaming(true);
 
     try {
-      const resp = await fetch("/api/v1/chat", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: SESSION_ID,
-          message: text,
-          assessment_id: assessmentId ?? null,
+      await ask({ session_id: SESSION_ID, message: text, assessment_id: assessmentId ?? null }, (token) =>
+        setMessages((m) => {
+          const last = m[m.length - 1];
+          return last?.streaming ? [...m.slice(0, -1), { ...last, content: last.content + token }] : m;
         }),
-      });
-
-      const reader = resp.body!.getReader();
-      const decoder = new TextDecoder();
-      let buf = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          try {
-            const ev = JSON.parse(line.slice(6));
-            if (ev.type === "chat:token") {
-              setMessages((m) => {
-                const copy = [...m];
-                const last = copy[copy.length - 1];
-                if (last?.streaming) copy[copy.length - 1] = { ...last, content: last.content + ev.token };
-                return copy;
-              });
-            } else if (ev.type === "chat:done") {
-              setMessages((m) => {
-                const copy = [...m];
-                const last = copy[copy.length - 1];
-                if (last?.streaming) copy[copy.length - 1] = { ...last, streaming: false };
-                return copy;
-              });
-            }
-          } catch { /* malformed SSE line */ }
-        }
-      }
+      );
+      setMessages((m) => m.map((message) => ({ ...message, streaming: false })));
     } catch {
       setMessages((m) => {
         const copy = [...m];

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Maximize2 } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { api } from "@/lib/api";
+import { SuggestButton } from "../SuggestButton";
 import clsx from "clsx";
 import type { StepProps } from "../WizardLayout";
 import styles from "./Step.module.scss";
@@ -39,7 +40,7 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
     queryFn: () => api.get(`/api/v1/assessments/${assessmentId}`).then((r) => r.json()),
   });
 
-  const { data: risks = [], isLoading } = useQuery<RiskRecord[]>({
+  const { data: risks = [], isLoading, isSuccess } = useQuery<RiskRecord[]>({
     queryKey: ["risks", assessmentId],
     queryFn: () => api.get(`/api/v1/assessments/${assessmentId}/risks`).then((r) => r.json()),
   });
@@ -89,11 +90,21 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
     },
   });
 
+  // A new assessment starts with an empty list, so load the chosen taxonomy once.
+  const loadedOnce = useRef(false);
+  const { mutate: importRisks } = importMut;
+  useEffect(() => {
+    if (isSuccess && risks.length === 0 && !loadedOnce.current) {
+      loadedOnce.current = true;
+      importRisks();
+    }
+  }, [isSuccess, risks.length, importRisks]);
+
   function toggleApplicable(risk: RiskRecord) {
     const newVal = risk.applicable !== true;
     patchRisk.mutate({
       id: risk.id,
-      body: { applicable: newVal, decision_basis: "manual", confidence_label: "manual" },
+      body: { applicable: newVal, decision_basis: "manual", confidence_label: "manual", requires_review: false },
     });
   }
 
@@ -142,6 +153,14 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
       </div>
       </div>
 
+      <SuggestButton
+        assessmentId={assessmentId}
+        step="risk-applicability"
+        label="Suggest applicable risks"
+        replaces={decidedCount > 0}
+        disabled={risks.length === 0}
+      />
+
       {importMsg && <div className={styles.importBanner}>{importMsg}</div>}
 
       {/* ── Risk Table ── */}
@@ -160,21 +179,22 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
             >
               <RotateCcw size={14} />
             </button>
-            <button type="button" className={styles.riskIconBtn} title="Expand view">
-              <Maximize2 size={14} />
-            </button>
           </div>
         </div>
 
-        {isLoading ? (
+        {isLoading || (risks.length === 0 && importMut.isPending) ? (
           <div className={styles.emptyState} style={{ padding: "3rem" }}>Loading risks…</div>
         ) : risks.length === 0 ? (
           <div className={styles.emptyState} style={{ padding: "3rem", textAlign: "center" }}>
-            <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>📋</div>
-            <p style={{ margin: "0 0 0.75rem", fontWeight: 600, color: "#1e293b" }}>No risks loaded yet</p>
-            <p style={{ margin: "0 0 1rem", color: "#64748b", fontSize: "0.825rem" }}>
-              Click the refresh icon above to load risks from the default taxonomy.
+            <p style={{ margin: "0 0 0.75rem", fontWeight: 600, color: "#1e293b" }}>
+              {importMut.isError ? "The risks could not be loaded" : "No risks in this taxonomy"}
             </p>
+            <p style={{ margin: "0 0 1rem", color: "#64748b", fontSize: "0.825rem" }}>
+              Choose a taxonomy in step 1, or load the list again.
+            </p>
+            <button type="button" className={styles.suggestBtn} onClick={() => importRisks()}>
+              Load risks
+            </button>
           </div>
         ) : visible.length === 0 ? (
           <div className={styles.emptyState} style={{ padding: "2rem", textAlign: "center" }}>
@@ -206,7 +226,7 @@ export function StepIdentifyRisks({ assessmentId, onValidChange }: StepProps) {
 
       <div className={styles.riskDecidedBar}>
         <span className={styles.riskDecidedCount}>
-          {decidedCount} of {risks.length} risks marked applicable
+          {decidedCount} of {risks.length} risks decided
         </span>
         {risks.length > 0 && !allDecided && (
           <span className={styles.riskUndecidedHint}>
@@ -251,13 +271,20 @@ function RiskRow({ risk, onToggle }: RiskRowProps) {
       </td>
       <td className={styles.riskStatementCell}>
         <p className={styles.riskStatementText}>
-          {risk.description ?? risk.name}
+          {risk.rationale ?? risk.description ?? risk.name}
         </p>
         <div className={styles.riskStatementFooter}>
-          <span className={styles.riskEvidenceTag}>
-            Evidence: <strong>Questionnaire QA</strong>
-          </span>
-          <span className={styles.riskAiBadge}>AI</span>
+          {risk.decision_basis?.startsWith("qa") && (
+            <>
+              <span className={styles.riskEvidenceTag}>
+                Evidence: <strong>questionnaire</strong>, confidence {risk.confidence_label}
+              </span>
+              <span className={styles.riskAiBadge}>AI</span>
+            </>
+          )}
+          {risk.requires_review && (
+            <span className={styles.riskReviewTag}>Needs review: the answers point the other way</span>
+          )}
         </div>
       </td>
     </tr>
